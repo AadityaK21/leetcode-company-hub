@@ -5,7 +5,7 @@ import type { NextAuthConfig } from "next-auth";
  * The full config (adapter + credentials) lives in auth.ts.
  */
 export const authConfig = {
-  pages: { signIn: "/login" },
+  pages: { signIn: "/login", error: "/login" },
   session: { strategy: "jwt", maxAge: 14 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
   providers: [],
   callbacks: {

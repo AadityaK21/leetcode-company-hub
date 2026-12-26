@@ -45,6 +45,41 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     /**
+     * Auth.js links a Google login to an existing account on a matching email
+     * alone. That is only safe when both sides have proved the address: if ours
+     * hasn't, a stranger may have registered it and would share the account
+     * with its real owner. Runs before anything is linked or created.
+     */
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== "google") return true;
+
+      const linked = await prisma.account.findUnique({
+        where: {
+          provider_providerAccountId: {
+            provider: account.provider,
+            providerAccountId: account.providerAccountId,
+          },
+        },
+        select: { userId: true },
+      });
+      if (linked) return true;
+
+      // Never let an address Google hasn't verified claim or create an account.
+      if (!user.email || profile?.email_verified !== true) {
+        return "/login?error=GoogleEmailUnverified";
+      }
+
+      const existing = await prisma.user.findUnique({
+        where: { email: user.email },
+        select: { emailVerified: true, twoFactorEnabled: true },
+      });
+      if (!existing) return true;
+      if (!existing.emailVerified) return "/login?error=AccountUnverified";
+      // Linking here would let Google bypass the owner's second factor.
+      if (existing.twoFactorEnabled) return "/login?error=AccountHasTwoFactor";
+      return true;
+    },
+    /**
      * The edge config stamps the token at sign-in only, which means a role
      * change never lands and a password reset never logs anyone out. Here we
      * have Prisma, so we re-read both at most once every REVALIDATE_MS.
@@ -92,7 +127,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   providers: [
-    Google({ allowDangerousEmailAccountLinking: false }),
+    // Linking by email is gated by the signIn callback above.
+    Google({ allowDangerousEmailAccountLinking: true }),
     GitHub({ allowDangerousEmailAccountLinking: false }),
     Credentials({
       credentials: { email: {}, password: {}, totp: {} },

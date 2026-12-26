@@ -20,6 +20,21 @@ import { PasswordChecklist } from "@/components/auth/password-checklist";
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
+/** Explains `?error=` codes set by Auth.js and by the signIn callback in auth.ts. */
+const SIGN_IN_ERRORS: Record<string, string> = {
+  OAuthAccountNotLinked:
+    "This email already has an account. Sign in with your email and password below.",
+  AccountHasTwoFactor:
+    "This account uses two-factor login. Sign in with your email, password and code below.",
+  AccountUnverified:
+    "This email has an account that was never verified. Enter the email below and click “Forgot password?” to confirm it's yours. Google will work after that.",
+  GoogleEmailUnverified:
+    "Google hasn't verified that email address, so it can't be used to sign in here.",
+  OAuthCallbackError: "Sign-in was cancelled or didn't finish. Please try again.",
+};
+const DEFAULT_SIGN_IN_ERROR =
+  "Something went wrong while signing you in. Try again, or use your email and password.";
+
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
@@ -46,6 +61,13 @@ export function AuthCard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  const errorCode = searchParams.get("error");
+  const signInError =
+    errorCode === null
+      ? null
+      : Object.hasOwn(SIGN_IN_ERRORS, errorCode)
+        ? SIGN_IN_ERRORS[errorCode]
+        : DEFAULT_SIGN_IN_ERROR;
   const [oauthLoading, setOauthLoading] = React.useState<"google" | "github" | null>(null);
   const [needsTwoFactor, setNeedsTwoFactor] = React.useState(false);
 
@@ -141,6 +163,14 @@ export function AuthCard() {
         <CardDescription>Track your prep across every company.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {signInError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-foreground"
+          >
+            {signInError}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={() => oauth("google")} disabled={oauthLoading !== null}>
             {oauthLoading === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon />} Google
