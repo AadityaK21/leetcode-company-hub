@@ -217,7 +217,7 @@ export function CodeWorkspace({ slug, signedIn }: { slug: string; signedIn: bool
       </div>
 
       {/* Input + output */}
-      <div className="grid gap-0 border-t border-border/60 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-0 border-t border-border/60 sm:grid-cols-2">
         <div className="border-b border-border/60 p-3 sm:border-b-0 sm:border-r">
           <p className="eyebrow mb-1.5">Custom input (stdin)</p>
           <Textarea

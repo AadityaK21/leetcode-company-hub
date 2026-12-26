@@ -9,7 +9,7 @@ export const metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
+    <div className="grid grid-cols-1 min-h-dvh lg:grid-cols-2">
       <div className="relative hidden overflow-clip bg-[#0c1412] text-[#f5f2e9] lg:block">
         <Image src={lake} alt="" fill priority sizes="50vw" placeholder="blur" className="settle object-cover object-[30%_50%]" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-black/40" />
@@ -25,6 +25,7 @@ export default function LoginPage() {
           <Link href="/" className="mb-10 inline-flex" aria-label="CompanyHub home">
             <Logo size={34} />
           </Link>
+          <h1 className="sr-only">Sign in to CompanyHub</h1>
           <Suspense>
             <AuthCard />
           </Suspense>

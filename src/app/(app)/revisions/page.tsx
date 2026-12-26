@@ -20,7 +20,7 @@ export default async function RevisionsPage() {
     <div>
       <PageHeader
         title="Revision queue"
-        description="Each review doubles the interval — 1, 2, 4, 8 days — until a problem sticks."
+        description="Questions come back after 1, 2, 4, then 8 days, until you know them."
       />
       <RevisionQueue
         initial={revisions.map((r) => ({

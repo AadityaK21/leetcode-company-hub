@@ -48,7 +48,7 @@ export function QuestionActions({
             onClick={() => updateStatus(s.value)}
             aria-pressed={status === s.value}
             className={cn(
-              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+              "flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3",
               status === s.value
                 ? s.value === "SOLVED" || s.value === "MASTERED"
                   ? "bg-lime text-lime-foreground shadow-sm"

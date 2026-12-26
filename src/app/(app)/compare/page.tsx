@@ -9,7 +9,7 @@ import { FrequencyMeter } from "@/components/shared/frequency-meter";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatNumber } from "@/lib/utils";
+
 
 export const metadata = {
   title: "Compare LeetCode Questions Between Companies",
@@ -118,12 +118,12 @@ export default async function ComparePage({
         <EmptyState
           icon={GitCompareArrows}
           title="Pick at least two companies"
-          description="Try comparing your top targets — the overlap is usually bigger than people expect."
+          description="Pick two or three companies above to see what they share."
         />
       ) : (
         <>
           {/* Overlap stats */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {companies.map((co) => (
               <Card key={co.slug}>
                 <CardContent className="flex items-center gap-3 p-5">
@@ -131,7 +131,7 @@ export default async function ComparePage({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{co.name}</p>
                     <p className="figure text-xs text-muted-foreground">
-                      {formatNumber(co.totalQuestions)} questions
+                      {co.totalQuestions.toLocaleString("en-US")} questions
                     </p>
                   </div>
                 </CardContent>
@@ -141,7 +141,7 @@ export default async function ComparePage({
               <CardContent className="p-5">
                 <p className="eyebrow">In common</p>
                 <p className="figure mt-1 font-display text-3xl font-semibold">
-                  {formatNumber(commonTotal)}
+                  {commonTotal.toLocaleString("en-US")}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {overlapPct}% of the smallest list overlaps

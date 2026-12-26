@@ -73,8 +73,10 @@ npm run dev              # http://localhost:3000
 - **Leaderboard** (`/leaderboard`) — top 25 by XP with a podium, level + solved counts, and your row highlighted.
 - **"Pick for me"** — one click jumps to a random *unsolved* problem, globally or scoped to a company.
 - **Settings** — light/dark/system theme, reduced motion, daily goal, email toggle, **JSON data export**, account deletion.
-- **Admin** (`/admin`, role-gated) — data health stats, last-sync time, sync instructions, recent signups.
-- Mobile: glass bottom nav; desktop: fixed icon+label sidebar. Full dark/light theming.
+- **Interview plan** (`/plan`): pick a company and a date, get a list for each day, most asked first. Exports to any calendar.
+- **Mock interview** (`/mock`): timed round with real questions; difficulty and topics stay hidden until the end.
+- **Admin** (`/admin`, admins only): accounts, active people, weekly numbers, most saved companies, and a link to the data update.
+- Phones: bottom bar, with a More sheet for the rest. Desktop: grouped sidebar. Light and dark.
 
 ### Architecture
 ```
@@ -95,8 +97,8 @@ src/components/*            # ui primitives, question table, sheets, dashboard w
 - **Data model detail:** `CompanyQuestion` stores frequency (0–100) + four recency booleans per company-question pair; `Company` carries denormalized counts computed at import time so the explorer renders without joins.
 - **Question API** returns each row with the signed-in user's `{status, bookmarked, hasNote, revision}` resolved in one batched lookup.
 
-## Design system — "Terminal Ivory"
-Warm ivory canvas with ink-black primaries (graphite + ivory in dark mode), a chartreuse **lime** accent reserved for progress and success, `Space Grotesk` display / `Inter` body / `JetBrains Mono` for all figures and data (`.figure`, `.eyebrow` utilities), glassmorphism surfaces (`.glass`, `.glass-strong`), and the recurring **difficulty spectrum bar** (emerald/amber/rose) as the product's visual signature. Respects `prefers-reduced-motion`.
+## Design
+Warm paper and deep forest green in light mode, near-black green in dark mode, one bright green for progress and main buttons. Archivo for everything, JetBrains Mono for code only. The home page uses three landscape photos (`src/assets`). Scroll motion is plain CSS (`.reveal`, `.drift`, `.pin` in `globals.css`), and all of it switches off for people who ask their device for less motion.
 
 ---
 
@@ -144,9 +146,9 @@ Serverless platforms (Vercel) auto-scale instances horizontally, and bcrypt work
 ## Honest scoping notes
 
 - **Authored offline.** This codebase was written without running `npm install`/`next build` in the authoring environment. All files pass syntax checks and internal imports are verified, but expect the possibility of a few minor type nits on first `npm run typecheck` — nothing structural.
-- **Company logos** use Clearbit's public logo endpoint with an initials fallback; some logos will 404 gracefully.
+- **Company logos** are stored in `public/logos`. Run `npx tsx scripts/fetch-logos.ts <file with a JSON list of slugs>` to add missing ones; companies without one show initials.
 - **Email notifications** are a stored preference only — wire up a provider (Resend, etc.) to actually send.
-- **Admin "sync" button** intentionally returns instructions rather than running the multi-minute import inside a serverless request; use `npm run db:import` locally or via cron/job runner.
+- **Question data updates itself.** `.github/workflows/update-data.yml` runs the import every morning and only writes what changed. It needs a repository secret called `DATABASE_URL` (Settings > Secrets and variables > Actions). GitHub pauses scheduled jobs after 60 days without a commit; the Actions tab has a button to turn them back on.
 - **Not included (by design, documented rather than half-built):** AI study-plan generator, discussion forum, PWA/offline mode, LeetCode account OAuth sync. The schema and API layer are structured so these can be added without migrations to existing tables.
 - Frequency numbers reflect LeetCode's company-tag frequency at the source repo's last snapshot; re-run the import to refresh (`lastSyncedAt` shows freshness in the admin panel).
 

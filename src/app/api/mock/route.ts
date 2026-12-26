@@ -75,6 +75,13 @@ export async function GET(req: Request) {
   });
 
   return NextResponse.json({
-    questions: picked.map(({ weight: _, topics, ...q }) => ({ ...q, topics: topics.map((t) => t.topic.name) })),
+    questions: picked.map((q) => ({
+      id: q.id,
+      slug: q.slug,
+      title: q.title,
+      difficulty: q.difficulty,
+      leetcodeUrl: q.leetcodeUrl,
+      topics: q.topics.map((t) => t.topic.name),
+    })),
   });
 }

@@ -38,27 +38,31 @@ export function Heatmap({ counts }: { counts: Record<string, number> }) {
             : "bg-lime";
 
   return (
-    <div className="overflow-x-auto">
-      <div
-        className="grid min-w-[420px] grid-flow-col auto-cols-fr gap-1"
-        role="img"
-        aria-label="Solve activity for the last 26 weeks"
-      >
-        {columns.map((week, wi) => (
-          <div key={wi} className="flex flex-col gap-1">
-            {week.map((day) => (
-              <div
-                key={day.date.toISOString()}
-                title={`${day.count} solved · ${day.date.toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  timeZone: "UTC",
-                })}`}
-                className={cn("aspect-square w-full rounded-[3px]", level(day.count))}
-              />
-            ))}
-          </div>
-        ))}
+    <div>
+      {/* Right to left, so a phone that can't fit it all opens on this week. */}
+      <div dir="rtl" className="overflow-x-auto pb-1 [scrollbar-width:thin]">
+        <div
+          dir="ltr"
+          className="grid min-w-[420px] grid-flow-col auto-cols-fr gap-1"
+          role="img"
+          aria-label="Solve activity for the last 26 weeks"
+        >
+          {columns.map((week, wi) => (
+            <div key={wi} className="flex flex-col gap-1">
+              {week.map((day) => (
+                <div
+                  key={day.date.toISOString()}
+                  title={`${day.count} solved · ${day.date.toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  })}`}
+                  className={cn("aspect-square w-full rounded-[3px]", level(day.count))}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
       <div className="figure mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
         Less

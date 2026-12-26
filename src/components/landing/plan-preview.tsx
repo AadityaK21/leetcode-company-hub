@@ -75,7 +75,7 @@ export function PlanPreview({ companies }: { companies: Curve[] }) {
         </figcaption>
       </figure>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
         <Slider label="Days until your interview" value={days} min={3} max={60} onChange={setDays} />
         <Slider label="Questions a day" value={perDay} min={1} max={6} onChange={setPerDay} />
       </div>

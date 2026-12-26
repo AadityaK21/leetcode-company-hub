@@ -144,7 +144,9 @@ export function AppShell({
             aria-label="Open search"
           >
             <Search className="size-4" />
-            <span className="flex-1 text-left">Search companies and questions</span>
+            <span className="flex-1 truncate text-left">
+              Search<span className="hidden sm:inline"> companies and questions</span>
+            </span>
             <kbd className="eyebrow hidden rounded border border-border px-1.5 py-0.5 sm:block">{ctrl} K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-1.5">

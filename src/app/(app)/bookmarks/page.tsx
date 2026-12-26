@@ -51,7 +51,7 @@ export default async function BookmarksPage() {
           }
         />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {questionBookmarks.length > 0 && (
             <Card className="lg:col-span-2">
               <CardHeader>
@@ -59,7 +59,7 @@ export default async function BookmarksPage() {
                   Problems <span className="figure text-sm text-muted-foreground">({questionBookmarks.length})</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-1 sm:grid-cols-2">
+              <CardContent className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {questionBookmarks.map((b) => (
                   <Link
                     key={b.id}

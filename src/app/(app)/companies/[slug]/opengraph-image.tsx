@@ -20,7 +20,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     : null;
   return shareImage(
     `${company.name} LeetCode questions`,
-    `${countLabel(company.totalQuestions, "question")}, ranked by how often they come up. Free.`,
+    `${countLabel(company.totalQuestions, "question")}, ranked by how often they come up`,
     logo
   );
 }

@@ -102,7 +102,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-8 border-t border-border pt-6 lg:grid-cols-[1fr_1.2fr] lg:gap-12">
+        <div className="mt-8 grid grid-cols-1 gap-8 border-t border-border pt-6 lg:grid-cols-[1fr_1.2fr] lg:gap-12">
           {/* Difficulty */}
           <div>
             <p className="eyebrow mb-3">Difficulty split</p>
@@ -113,9 +113,9 @@ export default async function CompanyPage({ params, searchParams }: Props) {
               className="h-2.5"
             />
             <div className="mt-3 flex gap-2">
-              <Badge variant="easy">{company.easyCount} Easy</Badge>
-              <Badge variant="medium">{company.mediumCount} Medium</Badge>
-              <Badge variant="hard">{company.hardCount} Hard</Badge>
+              <Badge variant="easy">{company.easyCount.toLocaleString("en-US")} Easy</Badge>
+              <Badge variant="medium">{company.mediumCount.toLocaleString("en-US")} Medium</Badge>
+              <Badge variant="hard">{company.hardCount.toLocaleString("en-US")} Hard</Badge>
             </div>
           </div>
 
@@ -133,7 +133,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                         style={{ width: `${(t.count / maxTopic) * 100}%` }}
                       />
                     </div>
-                    <span className="figure w-6 text-right text-muted-foreground">{t.count}</span>
+                    <span className="figure w-9 text-right text-muted-foreground">{t.count.toLocaleString("en-US")}</span>
                   </div>
                 ))}
               </div>

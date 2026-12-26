@@ -146,15 +146,15 @@ export function PlanView({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-x-6 gap-y-4 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_auto_auto]">
-        <div>
+      <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-5 lg:grid-cols-[1.4fr_1fr_auto_auto]">
+        <div className="col-span-2 sm:col-span-1">
           <p className="eyebrow mb-1.5">Company</p>
           <CompanyPicker
             initialName={company.name}
             onPick={(c) => c.slug !== company.slug && change({ company: c.slug })}
           />
         </div>
-        <label>
+        <label className="col-span-2 sm:col-span-1">
           <span className="eyebrow mb-1.5 block">Interview date</span>
           <input
             type="date"
@@ -173,7 +173,7 @@ export function PlanView({
         </label>
         <div>
           <p className="eyebrow mb-1.5">Questions a day</p>
-          <div className="flex h-10 items-center rounded-lg border border-input bg-card">
+          <div className="flex h-10 w-fit items-center rounded-lg border border-input bg-card">
             <StepButton label="Fewer a day" disabled={perDay <= PLAN_LIMITS.perDay.min} onClick={() => change({ perDay: perDay - 1 })}>
               <Minus className="size-4" />
             </StepButton>
@@ -217,7 +217,7 @@ export function PlanView({
               <li
                 key={day.date}
                 className={cn(
-                  "grid gap-x-8 gap-y-3 border-b border-border py-5 sm:grid-cols-[9.5rem_1fr]",
+                  "grid grid-cols-1 gap-x-8 gap-y-3 border-b border-border py-5 sm:grid-cols-[9.5rem_1fr]",
                   today && day.date < today && day.questions.every((q) => solved.has(q.id)) && "opacity-55"
                 )}
               >

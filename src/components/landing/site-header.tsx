@@ -25,9 +25,9 @@ export function SiteHeader({ photosId }: { photosId: string }) {
   React.useEffect(() => {
     const photos = document.getElementById(photosId);
     if (!photos) return;
-    // The line where the header sits: is the photo block still crossing it?
+    // The photos start the page, so they are behind the header until they end above its lower edge.
     const observer = new IntersectionObserver(([entry]) => setSolid(!entry.isIntersecting), {
-      rootMargin: "-64px 0px -100% 0px",
+      rootMargin: "-64px 0px 0px 0px",
     });
     observer.observe(photos);
     return () => observer.disconnect();

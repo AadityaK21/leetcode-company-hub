@@ -97,7 +97,7 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.slice(0, visible).map((c, i) => (
               <div
                 key={c.slug}
@@ -126,9 +126,9 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
                         className="mt-4"
                       />
                       <div className="figure mt-3 flex justify-between text-xs text-muted-foreground">
-                        <span>{c.easyCount} easy</span>
-                        <span>{c.mediumCount} medium</span>
-                        <span>{c.hardCount} hard</span>
+                        <span>{c.easyCount.toLocaleString("en-US")} easy</span>
+                        <span>{c.mediumCount.toLocaleString("en-US")} medium</span>
+                        <span>{c.hardCount.toLocaleString("en-US")} hard</span>
                       </div>
                     </CardContent>
                   </Card>

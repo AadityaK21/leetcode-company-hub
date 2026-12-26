@@ -97,7 +97,7 @@ export default async function ProblemPage({ params }: Props) {
   const [progress, bookmark, revision] = userState;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
       <BreadcrumbJsonLd
         items={[
           { name: "Problems", path: "/problems" },

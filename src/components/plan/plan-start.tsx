@@ -30,7 +30,7 @@ export function PlanStart() {
   return (
     <div className="max-w-xl">
       <CompanyPicker onPick={(c) => router.push(`/plan?company=${c.slug}`)} />
-      <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {POPULAR.map((c) => (
           <li key={c.slug}>
             <Link

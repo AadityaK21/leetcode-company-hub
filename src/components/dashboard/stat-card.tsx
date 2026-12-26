@@ -17,7 +17,7 @@ export function StatCard({
 }) {
   return (
     <Card>
-      <CardContent className="p-5">
+      <CardContent className="p-4 sm:p-5">
         <div className="flex items-center justify-between">
           <p className="eyebrow">{label}</p>
           <Icon className={iconClassName ?? "size-4 text-muted-foreground"} />

@@ -18,6 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { getFrequencyCurves, getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
 import { DIFFICULTY_LABEL } from "@/lib/utils";
+import { companySheetSlug } from "@/data/sheets";
 
 const FAQ = [
   {
@@ -34,7 +35,7 @@ const FAQ = [
   },
   {
     q: "Can I track sheets like Blind 75?",
-    a: "Yes. Blind 75 is built in, along with topic sheets made from the questions most companies ask. A question you solve anywhere on the site is ticked off everywhere else too.",
+    a: "Yes. Blind 75 is built in, along with a top 50 for the biggest companies, SQL, and topic sheets. A question you solve anywhere on the site is ticked off everywhere else too.",
   },
 ];
 
@@ -44,8 +45,22 @@ const TOOLS = [
   { href: "/compare", title: "Prepare for two at once", body: "Put companies side by side and see which questions they both ask." },
 ];
 
+/** Sheets to show first; any others fill the gaps. */
+const FEATURED_SHEETS = [
+  "blind-75",
+  "start-here",
+  "asked-recently",
+  companySheetSlug("google"),
+  companySheetSlug("amazon"),
+  "sql",
+];
+const sheetRank = (slug: string) => {
+  const i = FEATURED_SHEETS.indexOf(slug);
+  return i < 0 ? FEATURED_SHEETS.length : i;
+};
+
 export default async function LandingPage() {
-  const [session, stats, companies, trending, sheets, daily] = await Promise.all([
+  const [session, stats, companies, trending, allSheets, daily] = await Promise.all([
     auth(),
     getPlatformStats(),
     getPopularCompanies(8),
@@ -53,12 +68,12 @@ export default async function LandingPage() {
     prisma.studySheet.findMany({
       where: { isOfficial: true },
       orderBy: { createdAt: "asc" },
-      take: 6,
       select: { slug: true, title: true, _count: { select: { questions: true } } },
     }),
     getDailyChallenge(),
   ]);
   const curves = await getFrequencyCurves(["google", "amazon", "microsoft", "meta", "tcs", "infosys"], 360);
+  const sheets = allSheets.sort((a, b) => sheetRank(a.slug) - sheetRank(b.slug)).slice(0, FEATURED_SHEETS.length);
   const companyCount = stats.companies.toLocaleString("en-US");
   const questionCount = stats.questions.toLocaleString("en-US");
 
@@ -178,7 +193,7 @@ export default async function LandingPage() {
               <PlanPreview companies={curves} />
             </div>
           </div>
-          <ul className="mt-24 grid gap-10 md:grid-cols-3 lg:mt-32">
+          <ul className="mt-24 grid grid-cols-1 gap-10 md:grid-cols-3 lg:mt-32">
             {TOOLS.map((t) => (
               <li key={t.href} className="reveal border-t border-foreground pt-5">
                 <Link href={t.href} className="group block">

@@ -37,14 +37,14 @@ export default async function AdminPage() {
     <div className="space-y-6">
       <PageHeader title="Admin" description="How the site is doing. Only admins can see this." />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard icon={Users} label="Accounts" value={stats.total} hint={`${stats.solvers} have solved something`} />
         <StatCard icon={UserPlus} label="New in 30 days" value={stats.new30} hint={`${stats.new7} in the last 7`} />
         <StatCard icon={Activity} label="Active in 30 days" value={stats.active30} hint={`${stats.active7} in the last 7`} />
         <StatCard icon={CheckCircle2} label="Solved in 7 days" value={stats.solves7} hint="Questions ticked off" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader>
             <CardTitle>Week by week</CardTitle>

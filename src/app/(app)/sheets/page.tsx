@@ -60,7 +60,7 @@ export default async function SheetsPage() {
         groups.map((group) => (
           <section key={group.title ?? "general"} className="mb-10">
             {group.title && <h2 className="mb-4 text-xl font-semibold tracking-tight">{group.title}</h2>}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {group.sheets.map((sheet) => {
                 const company = sheetCompany(sheet.slug);
                 const total = sheet._count.questions;

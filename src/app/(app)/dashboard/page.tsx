@@ -209,14 +209,14 @@ export default async function DashboardPage() {
       )}
 
       {/* Stat row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Solved" value={formatNumber(solved)} hint={`${attempted} attempted`} />
         <StatCard icon={Flame} label="Streak" value={`${streak}d`} hint={streak > 0 ? "Solve daily to keep it" : "Solve one to start"} iconClassName={streak > 0 ? "size-4 text-amber-500 animate-flame motion-reduce:animate-none" : "size-4 text-muted-foreground"} />
         <StatCard icon={Bookmark} label="Bookmarks" value={bookmarks} hint="Across problems & companies" />
         <StatCard icon={NotebookPen} label="Notes" value={notes} hint="Markdown, versioned" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-6">
           {/* Heatmap */}
           <Card>
