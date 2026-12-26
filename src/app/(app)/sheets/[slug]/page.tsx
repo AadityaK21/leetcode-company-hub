@@ -79,7 +79,6 @@ export default async function SheetPage({ params }: Props) {
         ]}
       />
       <PageHeader
-        eyebrow="Study sheet"
         title={sheet.title}
         description={sheet.description ?? undefined}
       />

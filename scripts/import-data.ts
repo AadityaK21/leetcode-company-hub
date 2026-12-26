@@ -2,11 +2,12 @@
  * Imports company-wise LeetCode questions from two public GitHub repositories
  * (see SOURCES).
  *
- * Usage: npm run db:import
+ * Usage: npm run db:import (GitHub Actions also runs it every day)
  *
- * Each company takes its list from the last source that has one; a company in
- * neither keeps the list it has. Nothing belonging to users is touched, and no
- * company or question is ever deleted.
+ * Each company takes its list from whichever source is newer; a company in
+ * neither keeps the list it has, and an older list never replaces a newer one.
+ * Lists that haven't changed are left alone. Nothing belonging to users is
+ * touched, and no company or question is ever deleted.
  *
  * The repo layout is one folder per company, each holding CSVs bucketed by
  * recency ("1. Thirty Days.csv" … "5. All.csv"). Two CSV schemas exist in the
@@ -18,10 +19,10 @@ import AdmZip from "adm-zip";
 import { PrismaClient, Difficulty } from "@prisma/client";
 import { COMPANY_ALIASES, COMPANY_NAMES } from "./lib/companies";
 import { enrichTopics, linkTopics } from "./lib/leetcode-topics";
+import { buildSheets } from "./lib/sheets";
 
 const prisma = new PrismaClient();
 
-/** Oldest first: a later source replaces the companies it covers. */
 const SOURCES: { repo: string; branch: string; dateInReadme?: boolean }[] = [
   // Widest coverage. Pushed well after its data was taken; the README has the real date.
   { repo: "snehasishroy/leetcode-companywise-interview-questions", branch: "master", dateInReadme: true },
@@ -264,12 +265,45 @@ async function readSource(
   return companies;
 }
 
+interface LinkRow {
+  questionId: string;
+  frequency: number;
+  inLast30Days: boolean;
+  inLast3Months: boolean;
+  inLast6Months: boolean;
+  inLastYear: boolean;
+}
+
+const rowKey = (r: LinkRow) =>
+  [r.questionId, r.frequency, r.inLast30Days, r.inLast3Months, r.inLast6Months, r.inLastYear].join("|");
+
+function sameRows(a: LinkRow[], b: LinkRow[]): boolean {
+  if (a.length !== b.length) return false;
+  const keys = new Set(a.map(rowKey));
+  return b.every((r) => keys.has(rowKey(r)));
+}
+
+/** Stop if a source has clearly broken, rather than wipe good lists every morning. */
+function checkNothingCollapsed(before: Map<string, LinkRow[]>, after: Map<string, LinkRow[]>) {
+  const covered = [...after].filter(([slug]) => (before.get(slug)?.length ?? 0) >= 20);
+  const collapsed = covered.filter(([slug, rows]) => rows.length < before.get(slug)!.length / 2);
+  if (collapsed.length > Math.max(3, covered.length * 0.1)) {
+    throw new Error(
+      `${collapsed.length} of ${covered.length} companies would lose over half their questions. ` +
+        "A source has probably changed its layout, so nothing was updated."
+    );
+  }
+}
+
 async function main() {
   const questions = new Map<string, ParsedQuestion>();
   const companies = new Map<string, CompanyList>();
   // Read every source before writing anything, so a failed download changes nothing.
   for (const source of SOURCES) {
-    for (const [slug, list] of await readSource(source, questions)) companies.set(slug, list);
+    for (const [slug, list] of await readSource(source, questions)) {
+      const other = companies.get(slug);
+      if (!other || list.asOf >= other.asOf) companies.set(slug, list);
+    }
   }
   console.log(`Parsed ${companies.size} companies, ${questions.size} unique questions.`);
 
@@ -308,79 +342,91 @@ async function main() {
     })
   );
 
-  // --- Companies + company↔question links (rebuilt each sync) ---
-  let processed = 0;
-  for (const [companySlug, { links, asOf }] of companies) {
-    const stats = { easy: 0, medium: 0, hard: 0, top: 0 };
-    const rows: {
-      questionId: string;
-      frequency: number;
-      inLast30Days: boolean;
-      inLast3Months: boolean;
-      inLast6Months: boolean;
-      inLastYear: boolean;
-    }[] = [];
+  // Fill in acceptance rates we never had.
+  const noRate = await prisma.question.findMany({ where: { acceptance: null }, select: { id: true, slug: true } });
+  for (const { id, slug } of noRate) {
+    const acceptance = questions.get(slug)?.acceptance;
+    if (acceptance != null) await prisma.question.update({ where: { id }, data: { acceptance } });
+  }
 
-    for (const [qSlug, link] of links) {
-      const qid = questionIdBySlug.get(qSlug);
-      const q = questions.get(qSlug);
-      if (!qid || !q) continue;
-      if (q.difficulty === "EASY") stats.easy++;
-      else if (q.difficulty === "MEDIUM") stats.medium++;
-      else stats.hard++;
-      stats.top = Math.max(stats.top, link.frequency);
-      rows.push({
-        questionId: qid,
-        frequency: link.frequency,
-        inLast30Days: link.buckets.has("d30"),
-        inLast3Months: link.buckets.has("d30") || link.buckets.has("m3"),
-        inLast6Months:
-          link.buckets.has("d30") || link.buckets.has("m3") || link.buckets.has("m6"),
-        inLastYear:
-          link.buckets.has("y1") ||
-          link.buckets.has("m6") ||
-          link.buckets.has("m3") ||
-          link.buckets.has("d30"),
-      });
+  // --- Companies + company↔question links (only the ones that changed) ---
+  const existing = new Map(
+    (await prisma.company.findMany({ select: { id: true, slug: true, lastSyncedAt: true } })).map(
+      (c) => [c.slug, c] as const
+    )
+  );
+  const slugById = new Map([...existing.values()].map((c) => [c.id, c.slug] as const));
+  const before = new Map<string, LinkRow[]>();
+  for (const { companyId, ...row } of await prisma.companyQuestion.findMany({ omit: { id: true } })) {
+    const slug = slugById.get(companyId)!;
+    const rows = before.get(slug);
+    if (rows) rows.push(row);
+    else before.set(slug, [row]);
+  }
+
+  const after = new Map<string, LinkRow[]>();
+  for (const [companySlug, { links, asOf }] of companies) {
+    const saved = existing.get(companySlug)?.lastSyncedAt;
+    if (saved && saved > asOf) continue; // we already have something newer
+    after.set(
+      companySlug,
+      [...links].flatMap(([slug, { frequency, buckets }]) => {
+        const questionId = questionIdBySlug.get(slug);
+        if (!questionId) return [];
+        // Each window includes the shorter ones inside it.
+        const inLast30Days = buckets.has("d30");
+        const inLast3Months = inLast30Days || buckets.has("m3");
+        const inLast6Months = inLast3Months || buckets.has("m6");
+        const inLastYear = inLast6Months || buckets.has("y1");
+        return [{ questionId, frequency, inLast30Days, inLast3Months, inLast6Months, inLastYear }];
+      })
+    );
+  }
+  checkNothingCollapsed(before, after);
+
+  const difficultyById = new Map(
+    (await prisma.question.findMany({ select: { id: true, difficulty: true } })).map(
+      (q) => [q.id, q.difficulty] as const
+    )
+  );
+  let changed = 0;
+  for (const [companySlug, rows] of after) {
+    const { asOf } = companies.get(companySlug)!;
+    const known = existing.get(companySlug);
+    if (known && sameRows(before.get(companySlug) ?? [], rows)) {
+      if (known.lastSyncedAt?.getTime() !== asOf.getTime()) {
+        await prisma.company.update({ where: { id: known.id }, data: { lastSyncedAt: asOf } });
+      }
+      continue;
     }
 
-    const company = await prisma.company.upsert({
-      where: { slug: companySlug },
-      create: {
-        slug: companySlug,
-        name: COMPANY_NAMES[companySlug] ?? titleCase(companySlug),
-        logoUrl: `https://logo.clearbit.com/${companySlug.replace(/-/g, "")}.com`,
-        totalQuestions: rows.length,
-        easyCount: stats.easy,
-        mediumCount: stats.medium,
-        hardCount: stats.hard,
-        topFrequency: stats.top,
-        lastSyncedAt: asOf,
-      },
-      update: {
-        totalQuestions: rows.length,
-        easyCount: stats.easy,
-        mediumCount: stats.medium,
-        hardCount: stats.hard,
-        topFrequency: stats.top,
-        lastSyncedAt: asOf,
-      },
-    });
-
+    const count = (d: Difficulty) => rows.filter((r) => difficultyById.get(r.questionId) === d).length;
+    const stats = {
+      totalQuestions: rows.length,
+      easyCount: count("EASY"),
+      mediumCount: count("MEDIUM"),
+      hardCount: count("HARD"),
+      topFrequency: rows.reduce((top, r) => Math.max(top, r.frequency), 0),
+      lastSyncedAt: asOf,
+    };
     // All or nothing, so an interrupted import never leaves a company empty.
-    await prisma.$transaction([
-      prisma.companyQuestion.deleteMany({ where: { companyId: company.id } }),
-      ...chunk(rows, 1000).map((batch) =>
-        prisma.companyQuestion.createMany({
-          data: batch.map((r) => ({ ...r, companyId: company.id })),
-          skipDuplicates: true,
-        })
-      ),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      const { id: companyId } = await tx.company.upsert({
+        where: { slug: companySlug },
+        create: { slug: companySlug, name: COMPANY_NAMES[companySlug] ?? titleCase(companySlug), ...stats },
+        update: stats,
+        select: { id: true },
+      });
+      await tx.companyQuestion.deleteMany({ where: { companyId } });
+      for (const batch of chunk(rows, 1000)) {
+        await tx.companyQuestion.createMany({ data: batch.map((r) => ({ ...r, companyId })) });
+      }
+    }, { timeout: 60_000 });
 
-    processed++;
-    if (processed % 50 === 0) console.log(`  …${processed}/${companies.size} companies`);
+    changed++;
+    if (changed % 50 === 0) console.log(`  …${changed} companies updated`);
   }
+  console.log(`Companies: ${changed} updated, ${companies.size - changed} already up to date.`);
 
   // Correct spellings everywhere, including companies this source doesn't cover.
   for (const [slug, name] of Object.entries(COMPANY_NAMES)) {
@@ -389,24 +435,22 @@ async function main() {
 
   console.log("Import complete.");
 
-  // The company-wise CSVs no longer carry a topics column, so backfill real
-  // topic tags from LeetCode's GraphQL API. Never let this break the import:
-  // the CSV data is already committed above.
+  // Topics, acceptance rates and Premium marks come from LeetCode itself. Never
+  // let this break the import: the company lists are already saved.
   if (process.env.SKIP_TOPIC_ENRICH !== "1") {
     try {
-      console.log("Enriching topic tags from LeetCode...");
       const summary = await enrichTopics(prisma, (m) => console.log(m));
       console.log(
-        `Topics: ${summary.matched} questions tagged, ${summary.topics} topics, ` +
-          `${summary.links} links.`
+        `LeetCode: ${summary.matched} questions tagged, ${summary.topics} topics, ` +
+          `${summary.facts} acceptance or Premium updates.`
       );
     } catch (err) {
-      console.warn(
-        "Topic enrichment failed (import data is fine); run `npm run db:enrich-topics` later.",
-        err
-      );
+      console.warn("LeetCode didn't answer; company lists are fine. Next run will retry.", err);
     }
   }
+
+  const sheets = await buildSheets(prisma);
+  console.log(`Study sheets: ${sheets.changed} of ${sheets.total} updated.`);
 }
 
 main()

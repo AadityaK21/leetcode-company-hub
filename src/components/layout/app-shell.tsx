@@ -3,24 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import {
-  BarChart3,
-  Bookmark,
-  Building2,
-  FileCode2,
-  Flame,
-  GitCompareArrows,
-  Keyboard,
-  LayoutDashboard,
-  ListChecks,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pin,
-  RotateCcw,
-  Search,
-  Settings,
-  Trophy,
-} from "lucide-react";
+import { Flame, Keyboard, Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { cn, isTypingTarget } from "@/lib/utils";
 import { Logo, LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -34,24 +17,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  MORE_ITEMS,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  SETTINGS_ITEM,
+  TAB_ITEMS,
+  type NavItem,
+} from "@/components/layout/nav";
+import { useIsMac } from "@/hooks/use-is-mac";
 import { useUiStore } from "@/stores/ui-store";
-
-const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, key: "d" },
-  { href: "/companies", label: "Companies", icon: Building2, key: "c" },
-  { href: "/problems", label: "Problems", icon: FileCode2, key: "p" },
-  { href: "/sheets", label: "Sheets", icon: ListChecks, key: "s" },
-  { href: "/bookmarks", label: "Bookmarks", icon: Bookmark, key: "b" },
-  { href: "/revisions", label: "Revisions", icon: RotateCcw, key: "r" },
-  { href: "/analytics", label: "Analytics", icon: BarChart3, key: "a" },
-  { href: "/leaderboard", label: "Leaderboard", icon: Trophy, key: "l" },
-  { href: "/compare", label: "Compare", icon: GitCompareArrows, key: "m" },
-];
 
 export interface PinnedCompany {
   slug: string;
   name: string;
-  logoUrl: string | null;
 }
 
 export function AppShell({
@@ -69,6 +48,8 @@ export function AppShell({
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const ctrl = useIsMac() ? "⌘" : "Ctrl";
 
   // Keyboard shortcuts: "?" opens the cheatsheet, "g" then a key navigates.
   React.useEffect(() => {
@@ -91,7 +72,7 @@ export function AppShell({
         return;
       }
       if (pendingG) {
-        const item = NAV.find((n) => n.key === e.key);
+        const item = NAV_ITEMS.find((n) => n.key === e.key);
         pendingG = false;
         if (item) {
           e.preventDefault();
@@ -123,56 +104,12 @@ export function AppShell({
           </Link>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 scrollbar-thin" aria-label="Primary">
-          {NAV.map((item) => (
-            <NavLink key={item.href} item={item} active={pathname.startsWith(item.href)} collapsed={collapsed} />
-          ))}
-
-          {/* Pinned companies */}
-          {pinned.length > 0 && (
-            <div className="mt-5">
-              {!collapsed && (
-                <p className="eyebrow mb-2 flex items-center gap-1.5 px-3">
-                  <Pin className="size-3" /> Pinned
-                </p>
-              )}
-              <div className="flex flex-col gap-0.5">
-                {pinned.slice(0, 5).map((c) => {
-                  const active = pathname === `/companies/${c.slug}`;
-                  const link = (
-                    <Link
-                      key={c.slug}
-                      href={`/companies/${c.slug}`}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition-colors",
-                        collapsed ? "justify-center px-0" : "px-3",
-                        active
-                          ? "bg-accent text-foreground"
-                          : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                      )}
-                    >
-                      <CompanyLogo name={c.name} logoUrl={c.logoUrl} size={22} />
-                      {!collapsed && <span className="truncate">{c.name}</span>}
-                    </Link>
-                  );
-                  return collapsed ? (
-                    <Tooltip key={c.slug}>
-                      <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right">{c.name}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    link
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </nav>
+        <SidebarNav pathname={pathname} collapsed={collapsed} pinned={pinned} />
 
         <div className="flex flex-col gap-1 px-3 pb-4">
           <NavLink
-            item={{ href: "/settings", label: "Settings", icon: Settings, key: "," }}
+            item={SETTINGS_ITEM}
+            className="aria-[current]:bg-accent"
             active={pathname.startsWith("/settings")}
             collapsed={collapsed}
           />
@@ -180,7 +117,7 @@ export function AppShell({
             onClick={toggleSidebar}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className={cn(
-              "flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+              "flex h-9 items-center gap-3 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
               collapsed ? "justify-center px-0" : "px-3"
             )}
           >
@@ -203,12 +140,12 @@ export function AppShell({
           </Link>
           <button
             onClick={() => setCommandOpen(true)}
-            className="glass flex h-9 flex-1 items-center gap-2 rounded-full px-4 text-sm text-muted-foreground transition-colors hover:bg-accent sm:max-w-sm"
+            className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground sm:max-w-sm"
             aria-label="Open search"
           >
             <Search className="size-4" />
-            <span className="flex-1 text-left">Search everything…</span>
-            <kbd className="eyebrow hidden rounded border border-border px-1.5 py-0.5 sm:block">⌘K</kbd>
+            <span className="flex-1 text-left">Search companies and questions</span>
+            <kbd className="eyebrow hidden rounded border border-border px-1.5 py-0.5 sm:block">{ctrl} K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-1.5">
             {streak > 0 && (
@@ -219,7 +156,7 @@ export function AppShell({
                     {streak}
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>{streak}-day streak — solve today to keep it</TooltipContent>
+                <TooltipContent>{streak}-day streak. Solve one today to keep it.</TooltipContent>
               </Tooltip>
             )}
             <Tooltip>
@@ -251,12 +188,12 @@ export function AppShell({
         </div>
       </main>
 
-      {/* Mobile bottom navigation */}
+      {/* Phone bottom bar */}
       <nav
-        className="glass-strong fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-2xl px-2 py-2 lg:hidden"
-        aria-label="Mobile"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-label="Main"
       >
-        {NAV.slice(0, 5).map((item) => {
+        {TAB_ITEMS.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
             <Link
@@ -264,16 +201,56 @@ export function AppShell({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[10px] font-medium transition-colors",
+                "relative flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
                 active ? "text-foreground" : "text-muted-foreground"
               )}
             >
-              <item.icon className={cn("size-5 transition-transform", active && "scale-110 text-foreground")} />
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute inset-x-4 -top-px h-0.5 bg-lime transition-transform duration-300 ease-out",
+                  active ? "scale-x-100" : "scale-x-0"
+                )}
+              />
+              <item.icon className="size-5" />
               {item.label}
             </Link>
           );
         })}
+        <button
+          onClick={() => setMoreOpen(true)}
+          aria-haspopup="dialog"
+          className={cn(
+            "flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium",
+            MORE_ITEMS.some((n) => pathname.startsWith(n.href)) ? "text-foreground" : "text-muted-foreground"
+          )}
+        >
+          <Menu className="size-5" />
+          More
+        </button>
       </nav>
+
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+        <DialogContent className="bottom-0 top-auto max-w-none translate-y-0 rounded-b-none pb-8 duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom">
+          <DialogHeader>
+            <DialogTitle>More</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-2">
+            {MORE_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMoreOpen(false)}
+                aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+                className="flex h-12 items-center gap-3 rounded-lg border border-border px-3 text-sm font-medium transition-colors active:bg-accent aria-[current]:border-foreground/40 aria-[current]:bg-accent"
+              >
+                <item.icon className="size-4 text-muted-foreground" />
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Shortcuts cheatsheet */}
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
@@ -282,10 +259,10 @@ export function AppShell({
             <DialogTitle className="font-display">Keyboard shortcuts</DialogTitle>
           </DialogHeader>
           <div className="space-y-1.5 text-sm">
-            <ShortcutRow keys={["⌘/Ctrl", "K"]} label="Command palette" />
-            <ShortcutRow keys={["/"]} label="Quick search" />
-            <ShortcutRow keys={["?"]} label="This cheatsheet" />
-            {NAV.map((n) => (
+            <ShortcutRow keys={[ctrl, "K"]} label="Search" />
+            <ShortcutRow keys={["/"]} label="Search, one key" />
+            <ShortcutRow keys={["?"]} label="This list" />
+            {NAV_ITEMS.map((n) => (
               <ShortcutRow key={n.href} keys={["g", n.key]} label={`Go to ${n.label}`} />
             ))}
           </div>
@@ -295,38 +272,100 @@ export function AppShell({
   );
 }
 
+/** Sidebar links with one marker that glides to the page you're on. */
+function SidebarNav({
+  pathname,
+  collapsed,
+  pinned,
+}: {
+  pathname: string;
+  collapsed: boolean;
+  pinned: PinnedCompany[];
+}) {
+  const nav = React.useRef<HTMLElement>(null);
+  const [marker, setMarker] = React.useState<{ top: number; height: number } | null>(null);
+
+  React.useLayoutEffect(() => {
+    const link = nav.current?.querySelector<HTMLElement>("[aria-current=page]");
+    setMarker(link ? { top: link.offsetTop, height: link.offsetHeight } : null);
+  }, [pathname, collapsed, pinned.length]);
+
+  // Glide between pages, but don't fly in from the top on the first one.
+  const [glide, setGlide] = React.useState(false);
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => setGlide(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <nav ref={nav} className="relative flex-1 overflow-y-auto px-3 pb-4 scrollbar-thin" aria-label="Main">
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-x-3 top-0 rounded-lg bg-accent before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-lime before:content-['']",
+          glide && "transition-[transform,height,opacity] duration-300 ease-out",
+          !marker && "opacity-0"
+        )}
+        style={{ height: marker?.height ?? 36, transform: `translateY(${marker?.top ?? 0}px)` }}
+      />
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label ?? "top"} className={cn(group.label && "mt-5")}>
+          {group.label && !collapsed && <p className="eyebrow relative mb-1.5 px-3">{group.label}</p>}
+          {group.items.map((item) => (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={pathname.startsWith(item.href) && !pinned.some((c) => pathname === `/companies/${c.slug}`)}
+              collapsed={collapsed}
+            />
+          ))}
+        </div>
+      ))}
+      {pinned.length > 0 && (
+        <div className="mt-5">
+          {!collapsed && <p className="eyebrow relative mb-1.5 px-3">Your companies</p>}
+          {pinned.map((c) => (
+            <NavLink
+              key={c.slug}
+              item={{ href: `/companies/${c.slug}`, label: c.name }}
+              icon={<CompanyLogo slug={c.slug} name={c.name} size={20} className="-mx-0.5" />}
+              active={pathname === `/companies/${c.slug}`}
+              collapsed={collapsed}
+            />
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
 function NavLink({
   item,
+  icon,
   active,
   collapsed,
+  className,
 }: {
-  item: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; key: string };
+  item: Pick<NavItem, "href" | "label"> & { icon?: NavItem["icon"] };
+  icon?: React.ReactNode;
+  className?: string;
   active: boolean;
   collapsed: boolean;
 }) {
   const link = (
     <Link
       href={item.href}
+      aria-label={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition-all duration-200",
+        "relative flex h-9 items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-200",
         collapsed ? "justify-center px-0" : "px-3",
-        active
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground"
+        active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        className
       )}
     >
-      {/* animated active indicator */}
-      <span
-        aria-hidden
-        className={cn(
-          "absolute left-0 h-5 w-[3px] rounded-full bg-lime transition-all duration-300",
-          active ? "opacity-100" : "opacity-0",
-          collapsed ? "-left-3" : "-left-3"
-        )}
-      />
-      <item.icon className="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-      {!collapsed && item.label}
+      {icon ?? (item.icon && <item.icon className="size-4 shrink-0" />)}
+      {!collapsed && <span className="truncate">{item.label}</span>}
     </Link>
   );
 

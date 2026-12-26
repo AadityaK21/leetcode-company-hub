@@ -71,7 +71,7 @@ export default async function AnalyticsPage() {
   if (totalSolved === 0) {
     return (
       <div>
-        <PageHeader eyebrow="Insights" title="Analytics" description="Your strengths, gaps, and company readiness." />
+        <PageHeader title="Analytics" description="Your strengths, gaps, and company readiness." />
         <EmptyState
           icon={BarChart3}
           title="No data yet"
@@ -89,7 +89,6 @@ export default async function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Insights"
         title="Analytics"
         description={
           strongest && weakest
@@ -171,7 +170,7 @@ export default async function AnalyticsPage() {
               return (
                 <Link key={company.slug} href={`/companies/${company.slug}`} className="group block">
                   <div className="mb-1 flex items-center gap-2 text-xs">
-                    <CompanyLogo name={company.name} logoUrl={company.logoUrl} size={18} />
+                    <CompanyLogo slug={company.slug} name={company.name} size={18} />
                     <span className="font-medium group-hover:underline">{company.name}</span>
                     <span
                       className={cn(

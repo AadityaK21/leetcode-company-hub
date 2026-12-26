@@ -40,7 +40,7 @@ const getSitemapPages = unstable_cache(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { companies, problems, sheets } = await getSitemapPages();
   return [
-    ...["", "/companies", "/problems", "/sheets", "/compare"].map((path) => ({ url: `${SITE_URL}${path}` })),
+    ...["", "/companies", "/problems", "/sheets", "/plan", "/mock", "/compare"].map((path) => ({ url: `${SITE_URL}${path}` })),
     ...companies.map((c) => ({ url: `${SITE_URL}/companies/${c.slug}`, lastModified: c.updated })),
     ...sheets.map((slug) => ({ url: `${SITE_URL}/sheets/${slug}` })),
     ...problems.map((slug) => ({ url: `${SITE_URL}/problems/${slug}` })),

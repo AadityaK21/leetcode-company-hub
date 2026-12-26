@@ -20,15 +20,16 @@ export async function POST(req: Request) {
   });
 
   const solvedNow = status === "SOLVED" || status === "MASTERED";
-  const wasSolved = previous?.status === "SOLVED" || previous?.status === "MASTERED";
+  // Kept when a question is unticked, so ticking it again doesn't pay XP twice.
+  const firstSolve = solvedNow && !previous?.solvedAt;
 
   const progress = await prisma.progress.upsert({
     where: { userId_questionId: { userId: user.id, questionId } },
     create: { userId: user.id, questionId, status, solvedAt: solvedNow ? new Date() : null },
-    update: { status, ...(solvedNow && !wasSolved ? { solvedAt: new Date() } : {}) },
+    update: { status, ...(firstSolve ? { solvedAt: new Date() } : {}) },
   });
 
-  if (solvedNow && !wasSolved) {
+  if (firstSolve) {
     await recordSolve(user.id, questionId, question.difficulty);
   } else if (status === "ATTEMPTED" && previous?.status !== "ATTEMPTED") {
     await prisma.activity.create({

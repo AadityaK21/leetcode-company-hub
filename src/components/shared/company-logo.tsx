@@ -1,52 +1,52 @@
-"use client";
-
-import * as React from "react";
 import Image from "next/image";
+import { LOGOS } from "@/data/logos";
 import { cn } from "@/lib/utils";
 
+/** A company's icon, served from our own site, or its initials if we have none. */
 export function CompanyLogo({
+  slug,
   name,
-  logoUrl,
   size = 40,
   className,
 }: {
+  slug: string;
   name: string;
-  logoUrl?: string | null;
   size?: number;
   className?: string;
 }) {
-  const [failed, setFailed] = React.useState(false);
+  if (LOGOS.has(slug)) {
+    return (
+      <Image
+        src={`/logos/${slug}.png`}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        unoptimized
+        className={cn("shrink-0 rounded-md bg-white object-contain", className)}
+        style={{ width: size, height: size, padding: Math.round(size * 0.09) }}
+      />
+    );
+  }
+
   const initials = name
+    .replace(/[^\p{L}\p{N} ]/gu, "")
     .split(" ")
+    .filter(Boolean)
     .map((w) => w[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
-
-  if (!logoUrl || failed) {
-    return (
-      <div
-        className={cn(
-          "flex shrink-0 items-center justify-center rounded-xl bg-primary font-display font-semibold text-primary-foreground",
-          className
-        )}
-        style={{ width: size, height: size, fontSize: size * 0.35 }}
-        aria-hidden
-      >
-        {initials}
-      </div>
-    );
-  }
-
   return (
-    <Image
-      src={logoUrl}
-      alt=""
-      width={size}
-      height={size}
-      onError={() => setFailed(true)}
-      className={cn("shrink-0 rounded-xl bg-white object-contain p-1", className)}
-      unoptimized
-    />
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-md bg-secondary font-semibold text-secondary-foreground",
+        className
+      )}
+      style={{ width: size, height: size, fontSize: Math.max(9, size * 0.36) }}
+      aria-hidden
+    >
+      {initials}
+    </span>
   );
 }

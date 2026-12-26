@@ -25,19 +25,21 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "system-ui", "sans-serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {
-        lg: "var(--radius)",
+        "3xl": "calc(var(--radius) + 6px)",
+        "2xl": "calc(var(--radius) + 2px)",
+        xl: "var(--radius)",
+        lg: "calc(var(--radius) - 2px)",
         md: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 8px)",
+        sm: "calc(var(--radius) - 6px)",
+      },
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
       keyframes: {
-        float: {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-12px)" },
-        },
         shimmer: {
           "100%": { transform: "translateX(100%)" },
         },
@@ -52,7 +54,6 @@ const config: Config = {
         },
       },
       animation: {
-        float: "float 6s ease-in-out infinite",
         shimmer: "shimmer 1.6s infinite",
         "check-pop": "checkPop 0.25s ease-out",
         flame: "flame 1.8s ease-in-out infinite",

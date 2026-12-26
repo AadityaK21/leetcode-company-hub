@@ -1,5 +1,7 @@
 "use client";
 
+import * as React from "react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TopicChipOption {
@@ -7,10 +9,12 @@ export interface TopicChipOption {
   name: string;
 }
 
+const SHOWN = 12;
+
 /**
- * Controlled, multi-select topic chips. Presentational only — the parent owns
- * the `selected` state, so toggling a chip refilters in place without any
- * navigation or reload (other filters and scroll position are preserved).
+ * Controlled, multi-select topic chips. Shows the most common topics, with the
+ * rest behind "All topics" and a search box. The parent owns `selected`, so
+ * toggling a chip refilters in place without any navigation or reload.
  */
 export function TopicChipFilter({
   options,
@@ -21,50 +25,76 @@ export function TopicChipFilter({
   selected: string[];
   onChange: (next: string[]) => void;
 }) {
+  const [open, setOpen] = React.useState(false);
+  const [search, setSearch] = React.useState("");
   if (options.length === 0) return null;
 
   const toggle = (slug: string) =>
-    onChange(
-      selected.includes(slug) ? selected.filter((s) => s !== slug) : [...selected, slug]
-    );
+    onChange(selected.includes(slug) ? selected.filter((s) => s !== slug) : [...selected, slug]);
+
+  const term = search.trim().toLowerCase();
+  const visible = open
+    ? options.filter((t) => t.name.toLowerCase().includes(term))
+    : options.filter((t, i) => i < SHOWN || selected.includes(t.slug));
 
   return (
-    <div className="flex flex-wrap gap-1.5" aria-label="Filter by topic">
-      <Chip active={selected.length === 0} onClick={() => onChange([])} label="All topics" />
-      {options.map((t) => (
-        <Chip
-          key={t.slug}
-          active={selected.includes(t.slug)}
-          onClick={() => toggle(t.slug)}
-          label={t.name}
-        />
-      ))}
-    </div>
-  );
-}
-
-function Chip({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        active
-          ? "border-transparent bg-primary text-primary-foreground"
-          : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+    <div className="space-y-3">
+      {open && (
+        <label className="card-enter flex h-9 max-w-xs items-center gap-2 rounded-md border border-border bg-card px-3 text-sm focus-within:border-foreground/40">
+          <Search className="size-4 text-muted-foreground" />
+          <input
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Find a topic"
+            aria-label="Find a topic"
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+          />
+        </label>
       )}
-    >
-      {label}
-    </button>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by topic">
+        {visible.map((t) => (
+          <button
+            key={t.slug}
+            type="button"
+            onClick={() => toggle(t.slug)}
+            aria-pressed={selected.includes(t.slug)}
+            className={cn(
+              "rounded-md border px-2.5 py-1 text-[13px] font-medium transition-colors duration-200",
+              selected.includes(t.slug)
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+            )}
+          >
+            {t.name}
+          </button>
+        ))}
+        {open && visible.length === 0 && (
+          <p className="py-1 text-sm text-muted-foreground">No topic called “{search}”.</p>
+        )}
+        {options.length > SHOWN && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              setOpen(!open);
+              setSearch("");
+            }}
+            className="px-2.5 py-1 text-[13px] font-semibold underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+          >
+            {open ? "Show fewer" : `All ${options.length} topics`}
+          </button>
+        )}
+        {selected.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            className="px-2.5 py-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

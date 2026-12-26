@@ -21,7 +21,6 @@ export default async function CompaniesPage() {
     select: {
       slug: true,
       name: true,
-      logoUrl: true,
       totalQuestions: true,
       easyCount: true,
       mediumCount: true,
@@ -34,7 +33,6 @@ export default async function CompaniesPage() {
     <div>
       <BreadcrumbJsonLd items={[{ name: "Companies", path: "/companies" }]} />
       <PageHeader
-        eyebrow="Explorer"
         title="LeetCode questions by company"
         description={`Pick a company to see the questions it asks, ranked by how often they come up. ${companies.length} companies.`}
         actions={

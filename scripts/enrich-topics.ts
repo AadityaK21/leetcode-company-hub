@@ -18,7 +18,7 @@ async function main() {
   });
   console.log(
     `\nEnrichment complete: ${summary.matched} questions tagged, ` +
-      `${summary.topics} topics, ${summary.links} links written.`
+      `${summary.topics} topics, ${summary.links} links, ${summary.facts} acceptance or Premium updates.`
   );
 }
 

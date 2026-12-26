@@ -48,7 +48,6 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl">
       <PageHeader
-        eyebrow="Preferences"
         title="Settings"
         description="Profile, appearance, security, privacy, and your data."
       />
@@ -72,14 +71,14 @@ export default async function SettingsPage() {
               <KeyRound className="size-4" /> Sign-in activity
             </CardTitle>
             <CardDescription>
-              Recent authentication events on your account. Sessions are stateless and expire
-              automatically after 14 days.
+              Recent sign-ins and security changes. You&apos;re signed out automatically after 14 days
+              away.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {events.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No events recorded yet — new sign-ins will appear here.
+                Nothing yet. Your next sign-in will show up here.
               </p>
             )}
             {events.map((e) => {

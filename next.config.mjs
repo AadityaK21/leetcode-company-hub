@@ -23,7 +23,7 @@ const securityHeaders = [
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://logo.clearbit.com https://avatars.githubusercontent.com https://lh3.googleusercontent.com",
+      "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com",
       "connect-src 'self' https://leetcode.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
@@ -34,13 +34,17 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // Files the share pictures read while running, which the bundler can't see.
+  outputFileTracingIncludes: {
+    "/companies/*/opengraph-image*": ["./src/assets/share.jpg", "./src/assets/*.ttf", "./public/logos/*.png"],
+    "/problems/*/opengraph-image*": ["./src/assets/share.jpg", "./src/assets/*.ttf"],
+  },
   // Send these crawlers a finished <head> (title, description, address) instead of
   // streaming it in later. This is Next's own list, plus Googlebot.
   htmlLimitedBots:
     /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "logo.clearbit.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],

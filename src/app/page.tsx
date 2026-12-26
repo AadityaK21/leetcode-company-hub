@@ -1,21 +1,23 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Hero, type HeroCompany } from "@/components/landing/hero";
+import { ArrowRight, Plus } from "lucide-react";
+import lake from "@/assets/lake.jpg";
+import river from "@/assets/river.jpg";
+import summit from "@/assets/summit.jpg";
+import { ArrowLink } from "@/components/landing/arrow-link";
+import { CompanySearch } from "@/components/landing/company-search";
+import { PlanPreview } from "@/components/landing/plan-preview";
+import { SiteHeader } from "@/components/landing/site-header";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { UserMenu } from "@/components/layout/user-menu";
-import { getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
-import { AnimatedNumber } from "@/components/shared/animated-number";
 import { JsonLd } from "@/components/shared/json-ld";
+import { auth } from "@/lib/auth";
+import { getDailyChallenge } from "@/lib/daily";
 import { prisma } from "@/lib/prisma";
+import { getFrequencyCurves, getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
-
-export const revalidate = 300;
+import { DIFFICULTY_LABEL } from "@/lib/utils";
 
 const FAQ = [
   {
@@ -24,244 +26,256 @@ const FAQ = [
   },
   {
     q: "Is this free?",
-    a: "Yes. Every feature — company explorer, sheets, progress tracking, notes, and revision — is free. Some listed questions are LeetCode Premium problems, which is marked on each row.",
+    a: "Yes. Every feature is free: company lists, sheets, interview plans, progress tracking, notes and revision. Some listed questions are LeetCode Premium problems, which is marked on each row.",
   },
   {
     q: "How does revision scheduling work?",
-    a: "When you flag a question for revision, it enters a spaced-repetition queue. Each successful review doubles the interval (1 → 2 → 4 → 8 days…) until you mark it mastered.",
+    a: "When you flag a question for revision, it joins a spaced-repetition queue. Each successful review doubles the gap (1, 2, 4, 8 days and so on) until you mark it mastered.",
   },
   {
     q: "Can I track sheets like Blind 75?",
-    a: "Yes — Blind 75 ships built in, and topic sheets (DP, Graphs, Trees, Binary Search and more) are generated from the most frequently asked questions across all companies. Progress syncs with your global solve status.",
+    a: "Yes. Blind 75 is built in, along with topic sheets made from the questions most companies ask. A question you solve anywhere on the site is ticked off everywhere else too.",
   },
 ];
 
+const TOOLS = [
+  { href: "/mock", title: "Practise against the clock", body: "Two or three questions from one company, with a timer and no hints about the topic." },
+  { href: "/revisions", title: "Revise before you forget", body: "Flag a question and it comes back after 1, 2, 4 and 8 days, until you know it cold." },
+  { href: "/compare", title: "Prepare for two at once", body: "Put companies side by side and see which questions they both ask." },
+];
+
 export default async function LandingPage() {
-  const [stats, companies, trending, sheets] = await Promise.all([
+  const [session, stats, companies, trending, sheets, daily] = await Promise.all([
+    auth(),
     getPlatformStats(),
     getPopularCompanies(8),
     getTrendingQuestions(6),
     prisma.studySheet.findMany({
       where: { isOfficial: true },
-      take: 4,
-      include: { _count: { select: { questions: true } } },
+      orderBy: { createdAt: "asc" },
+      take: 6,
+      select: { slug: true, title: true, _count: { select: { questions: true } } },
     }),
+    getDailyChallenge(),
   ]);
-
-  const statItems = [
-    { label: "Companies", value: stats.companies },
-    { label: "Problems", value: stats.questions },
-    { label: "Topics", value: stats.topics },
-    { label: "Users", value: stats.users },
-    { label: "Problems solved", value: stats.solves },
-  ];
+  const curves = await getFrequencyCurves(["google", "amazon", "microsoft", "meta", "tcs", "infosys"], 360);
+  const companyCount = stats.companies.toLocaleString("en-US");
+  const questionCount = stats.questions.toLocaleString("en-US");
 
   return (
     <div className="min-h-dvh">
       <JsonLd data={{ "@type": "WebSite", name: "CompanyHub", alternateName: "companyhub.fun", url: `${SITE_URL}/` }} />
-      {/* Marketing navbar */}
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center">
-            <Logo />
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex" aria-label="Marketing">
-            <Link href="/companies" className="transition-colors hover:text-foreground">Companies</Link>
-            <Link href="/problems" className="transition-colors hover:text-foreground">Problems</Link>
-            <Link href="/sheets" className="transition-colors hover:text-foreground">Sheets</Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <UserMenu />
+      <SiteHeader photosId="photos" />
+
+      <div id="photos" className="relative bg-[#0c1412] text-[#f5f2e9]">
+        <section className="hero-stage h-svh min-h-[600px] overflow-clip">
+          <div className="hero-photo absolute inset-0">
+            <Image
+              src={river}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              placeholder="blur"
+              className="settle object-cover object-[52%_50%]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-black/25" />
           </div>
-        </div>
-      </header>
-
-      <Hero
-        companies={companies as HeroCompany[]}
-        questionCount={stats.questions}
-        companyCount={stats.companies}
-      />
-
-      {/* Stats strip */}
-      <section className="border-y border-border/60 bg-card/40">
-        <div className="container grid grid-cols-2 gap-y-8 py-10 sm:grid-cols-3 lg:grid-cols-5">
-          {statItems.map((s) => (
-            <div key={s.label} className="text-center">
-              <p className="figure font-display text-3xl font-semibold"><AnimatedNumber value={s.value} /></p>
-              <p className="eyebrow mt-1">{s.label}</p>
+          <div className="hero-copy relative flex h-full flex-col justify-between gap-8 px-5 pb-8 pt-24 sm:px-8 sm:pb-10 sm:pt-28">
+            <h1 className="headline text-[clamp(3.4rem,min(11.5vw,17.5svh),11rem)]">
+              {["The exact", "questions", "they’ll ask."].map((line, i) => (
+                <span key={line} className="line-mask">
+                  <span style={{ animationDelay: `${120 + i * 110}ms` }}>{line} </span>
+                </span>
+              ))}
+            </h1>
+            <div className="fade-in flex flex-wrap items-end justify-between gap-8" style={{ animationDelay: "650ms" }}>
+              <div className="w-full max-w-md">
+                <p className="mb-6 max-w-sm text-lg font-medium leading-snug sm:text-xl">
+                  Company-wise LeetCode questions, ranked by how often each one comes up in interviews. Free.
+                </p>
+                <CompanySearch />
+              </div>
+              {daily && (
+                <Link
+                  href={`/problems/${daily.slug}`}
+                  className="group hidden w-72 border border-white/40 bg-black/35 p-5 transition-colors duration-300 hover:bg-black/60 md:block"
+                >
+                  <span className="flex items-center justify-between text-sm text-white/75">
+                    Today&apos;s question
+                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </span>
+                  <span className="mt-4 block text-xl font-medium leading-tight tracking-tight">{daily.title}</span>
+                  <span className="mt-1.5 block text-sm text-white/75">
+                    {DIFFICULTY_LABEL[daily.difficulty]}, asked by {daily._count.companies} companies
+                  </span>
+                </Link>
+              )}
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Popular companies */}
-      <section className="container py-20">
-        <div className="mb-8 flex items-end justify-between">
-          <div>
-            <p className="eyebrow mb-2">Popular companies</p>
-            <h2 className="font-display text-3xl font-semibold tracking-tight">Prep for who&apos;s actually hiring you</h2>
           </div>
-          <Button asChild variant="ghost" className="hidden sm:inline-flex">
-            <Link href="/companies">View all <ArrowRight /></Link>
-          </Button>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {companies.map((c) => (
-            <Link key={c.slug} href={`/companies/${c.slug}`} className="group">
-              <Card className="h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <CardContent className="p-5">
-                  <div className="flex items-center gap-3">
-                    <CompanyLogo name={c.name} logoUrl={c.logoUrl} size={40} />
-                    <div className="min-w-0">
-                      <p className="truncate font-display font-semibold group-hover:underline">{c.name}</p>
-                      <p className="figure text-xs text-muted-foreground">{c.totalQuestions} questions</p>
-                    </div>
-                    <ArrowUpRight className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                  </div>
-                  <DifficultySpectrum easy={c.easyCount} medium={c.mediumCount} hard={c.hardCount} className="mt-4" />
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </section>
+        </section>
 
-      {/* Trending problems */}
-      <section className="border-t border-border/60 bg-card/40 py-20">
-        <div className="container">
-          <p className="eyebrow mb-2">Trending problems</p>
-          <h2 className="mb-8 font-display text-3xl font-semibold tracking-tight">
-            Asked by the most companies right now
-          </h2>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {trending.map((q) => (
-              <Link
-                key={q.slug}
-                href={`/problems/${q.slug}`}
-                className="glass group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-accent"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium group-hover:underline">{q.title}</p>
-                  <p className="figure mt-0.5 text-xs text-muted-foreground">
-                    asked by {q._count.companies} companies
-                  </p>
-                </div>
-                <DifficultyBadge difficulty={q.difficulty} />
-              </Link>
+        <section className="pin relative bg-[#0c1412]">
+          <div className="pin-stage overflow-clip px-5 text-center sm:px-8">
+            <div className="absolute inset-0 -z-0">
+              <Image src={lake} alt="" fill sizes="100vw" placeholder="blur" className="object-cover object-[40%_60%]" />
+              <div className="absolute inset-0 bg-[#0a1512]/55" />
+            </div>
+            <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">{companyCount} companies.</p>
+            <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">{questionCount} questions.</p>
+            <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">
+              Only the ones
+              <br /> you need.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <main className="relative bg-background">
+        <section className="grid grid-cols-1 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-36">
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            <h2 className="headline max-w-lg text-5xl sm:text-6xl">Start with who&apos;s interviewing you</h2>
+            <p className="mt-6 max-w-md text-lg text-muted-foreground">
+              Every list is ranked by frequency and shows the date it was last updated, so you know how fresh it is.
+            </p>
+            <ArrowLink href="/companies" className="mt-8">
+              All {companyCount} companies
+            </ArrowLink>
+          </div>
+          <ul className="border-t border-border">
+            {companies.map((c) => (
+              <li key={c.slug} className="reveal border-b border-border">
+                <Link href={`/companies/${c.slug}`} className="group flex items-center gap-4 py-5 sm:gap-5 sm:py-6">
+                  <CompanyLogo slug={c.slug} name={c.name} size={40} />
+                  <span className="min-w-0 flex-1 truncate text-2xl font-medium tracking-tight transition-transform duration-500 ease-out group-hover:translate-x-2 sm:text-3xl">
+                    {c.name}
+                  </span>
+                  <DifficultySpectrum
+                    easy={c.easyCount}
+                    medium={c.mediumCount}
+                    hard={c.hardCount}
+                    className="hidden w-28 sm:flex"
+                  />
+                  <span className="figure w-14 text-right text-lg text-muted-foreground">
+                    {c.totalQuestions.toLocaleString("en-US")}
+                  </span>
+                </Link>
+              </li>
             ))}
+          </ul>
+        </section>
+
+        <section className="border-t border-border bg-card px-5 py-24 sm:px-8 lg:py-36">
+          <div className="grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
+            <div className="reveal">
+              <h2 className="headline max-w-lg text-5xl sm:text-6xl">Plan back from the interview date</h2>
+              <p className="mt-6 max-w-md text-lg text-muted-foreground">
+                You won&apos;t finish the whole list, and you don&apos;t need to. The shape here is one
+                company&apos;s questions, from asked most to asked least. Start at the tall end.
+              </p>
+            </div>
+            <div className="reveal">
+              <PlanPreview companies={curves} />
+            </div>
           </div>
-        </div>
-      </section>
+          <ul className="mt-24 grid gap-10 md:grid-cols-3 lg:mt-32">
+            {TOOLS.map((t) => (
+              <li key={t.href} className="reveal border-t border-foreground pt-5">
+                <Link href={t.href} className="group block">
+                  <h3 className="flex items-start justify-between gap-4 text-2xl font-medium tracking-tight">
+                    {t.title}
+                    <ArrowRight className="mt-1 size-5 shrink-0 transition-transform duration-500 ease-out group-hover:translate-x-1.5" />
+                  </h3>
+                  <p className="mt-3 max-w-sm text-muted-foreground">{t.body}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      {/* Sheets */}
-      <section className="container py-20">
-        <p className="eyebrow mb-2">Study sheets</p>
-        <h2 className="mb-8 font-display text-3xl font-semibold tracking-tight">Structured paths, tracked progress</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {sheets.map((s) => (
-            <Link key={s.slug} href={`/sheets/${s.slug}`} className="group">
-              <Card className="h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <CardContent className="flex h-full flex-col p-5">
-                  <p className="font-display font-semibold group-hover:underline">{s.title}</p>
-                  <p className="mt-1 line-clamp-2 flex-1 text-sm text-muted-foreground">{s.description}</p>
-                  <p className="figure mt-4 text-xs text-muted-foreground">{s._count.questions} questions</p>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </section>
+        <section className="grid grid-cols-1 gap-16 border-t border-border px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-36">
+          <div>
+            <h2 className="headline max-w-xl text-4xl sm:text-5xl">Asked by the most companies</h2>
+            <ol className="mt-10 border-t border-border">
+              {trending.map((q) => (
+                <li key={q.slug} className="reveal border-b border-border">
+                  <Link href={`/problems/${q.slug}`} className="group flex items-center gap-4 py-4">
+                    <span className="min-w-0 flex-1 truncate text-lg font-medium transition-transform duration-500 ease-out group-hover:translate-x-1.5">
+                      {q.title}
+                    </span>
+                    <DifficultyBadge difficulty={q.difficulty} />
+                    <span className="figure hidden w-28 text-right text-sm text-muted-foreground sm:block">
+                      {q._count.companies} companies
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <h2 className="headline text-4xl sm:text-5xl">Study sheets</h2>
+            <ul className="mt-10 border-t border-border">
+              {sheets.map((s) => (
+                <li key={s.slug} className="reveal border-b border-border">
+                  <Link href={`/sheets/${s.slug}`} className="group flex items-center gap-4 py-4">
+                    <span className="min-w-0 flex-1 truncate text-lg font-medium transition-transform duration-500 ease-out group-hover:translate-x-1.5">
+                      {s.title}
+                    </span>
+                    <span className="figure text-sm text-muted-foreground">{s._count.questions} questions</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
-      {/* FAQ */}
-      <section className="border-t border-border/60 bg-card/40 py-20">
-        <div className="container max-w-2xl">
-          <p className="eyebrow mb-2 text-center">FAQ</p>
-          <h2 className="mb-8 text-center font-display text-3xl font-semibold tracking-tight">Common questions</h2>
-          <div className="space-y-3">
+        <section className="grid grid-cols-1 gap-10 border-t border-border px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-32">
+          <h2 className="headline text-4xl sm:text-5xl">Questions people ask us</h2>
+          <div className="border-t border-border">
             {FAQ.map((item) => (
-              <details key={item.q} className="glass group rounded-2xl px-5 py-4 open:bg-card">
-                <summary className="cursor-pointer list-none font-medium marker:hidden">
+              <details key={item.q} className="group border-b border-border">
+                <summary className="flex cursor-pointer items-center justify-between gap-6 py-5 text-lg font-medium">
                   {item.q}
+                  <Plus className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-45" />
                 </summary>
-                <p className="mt-3 text-sm text-muted-foreground">{item.a}</p>
+                <p className="max-w-2xl pb-6 text-muted-foreground">{item.a}</p>
               </details>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Roadmap */}
-      <section className="container py-20">
-        <p className="eyebrow mb-2">Roadmap</p>
-        <h2 className="mb-8 font-display text-3xl font-semibold tracking-tight">Shipped &amp; shipping</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="glass rounded-2xl p-5">
-            <p className="eyebrow mb-3 text-lime">Live now</p>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>Company-wise questions with real frequency</li>
-              <li>LeetCode account sync (verified solves)</li>
-              <li>In-browser code workspace with 9 languages</li>
-              <li>Spaced repetition with graded reviews</li>
-              <li>Analytics, sheets, streaks &amp; achievements</li>
-            </ul>
-          </div>
-          <div className="glass rounded-2xl p-5">
-            <p className="eyebrow mb-3 text-amber-500">In progress</p>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>Interview countdown study plans</li>
-              <li>Mobile-first table layouts</li>
-              <li>Shareable public profiles</li>
-            </ul>
-          </div>
-          <div className="glass rounded-2xl p-5">
-            <p className="eyebrow mb-3">Exploring</p>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>Community discussions per question</li>
-              <li>Mock-interview timer mode</li>
-              <li>Contest calendar integration</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="border-t border-border/60 bg-primary py-20 text-primary-foreground">
-        <div className="container text-center">
-          <h2 className="mx-auto max-w-xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Your target company already told you what to practice.
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-primary-foreground/70">
-            Free, open-data, and built for the way interviews actually work.
+      <section className="relative flex min-h-svh flex-col justify-between overflow-clip bg-[#1b2130] text-[#1d1420]">
+        <Image src={summit} alt="" fill sizes="100vw" placeholder="blur" className="drift object-cover object-[50%_100%]" />
+        <div className="relative px-5 pt-24 sm:px-8 lg:pt-32">
+          <h2 className="headline reveal max-w-4xl text-[clamp(3.25rem,10vw,9.5rem)]">Walk in ready.</h2>
+          <p className="reveal mt-6 max-w-md text-lg font-medium sm:text-xl">
+            Pick your company, set the date, and start with the question they ask most.
           </p>
-          <Button asChild variant="lime" size="lg" className="mt-7">
-            <Link href="/login">
-              Start prepping now <ArrowRight />
-            </Link>
-          </Button>
+          <ArrowLink href={session?.user ? "/dashboard" : "/login"} className="reveal mt-8">
+            {session?.user ? "Open your dashboard" : "Create a free account"}
+          </ArrowLink>
         </div>
+        <footer className="relative mt-40 bg-gradient-to-t from-[#10141f] to-transparent px-5 pb-8 pt-24 text-sm text-white/80 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <p className="max-w-sm">Built on open interview data. Not affiliated with LeetCode.</p>
+            <nav className="flex flex-wrap gap-x-6 gap-y-2 font-medium" aria-label="Footer">
+              <Link href="/companies" className="hover:text-white">Companies</Link>
+              <Link href="/problems" className="hover:text-white">Problems</Link>
+              <Link href="/sheets" className="hover:text-white">Sheets</Link>
+              <Link href="/plan" className="hover:text-white">Plan</Link>
+              <a
+                href="https://github.com/liquidslr/leetcode-company-wise-problems"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-white"
+              >
+                Data source
+              </a>
+            </nav>
+          </div>
+        </footer>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-border/60 py-10">
-        <div className="container flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <p className="text-sm text-muted-foreground">
-            CompanyHub — built on open interview data. Not affiliated with LeetCode.
-          </p>
-          <nav className="flex gap-5 text-sm text-muted-foreground" aria-label="Footer">
-            <Link href="/companies" className="hover:text-foreground">Companies</Link>
-            <Link href="/sheets" className="hover:text-foreground">Sheets</Link>
-            <a
-              href="https://github.com/liquidslr/leetcode-company-wise-problems"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-foreground"
-            >
-              Data source
-            </a>
-          </nav>
-        </div>
-      </footer>
     </div>
   );
 }

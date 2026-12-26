@@ -37,7 +37,6 @@ export default async function LeaderboardPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Community"
         title="Leaderboard"
         description="Top solvers by XP. Easy +10 · Medium +25 · Hard +50, plus achievement bonuses."
       />

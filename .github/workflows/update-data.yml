@@ -1,0 +1,39 @@
+# Checks the question sources once a day and updates the live site's data.
+# Needs one repository secret, DATABASE_URL (Settings > Secrets and variables > Actions).
+# Run it by hand any time from the Actions tab.
+name: Update question data
+
+on:
+  schedule:
+    - cron: "30 0 * * *" # 6:00 AM in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check the database secret is set
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add a repository secret called DATABASE_URL, then run this again."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run db:import

@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 export interface CompanyCardData {
   slug: string;
   name: string;
-  logoUrl: string | null;
   totalQuestions: number;
   easyCount: number;
   mediumCount: number;
@@ -27,8 +26,8 @@ type SortKey = "questions" | "name" | "hard";
 
 const SORTS: { value: SortKey; label: string }[] = [
   { value: "questions", label: "Most questions" },
-  { value: "name", label: "A → Z" },
-  { value: "hard", label: "Hardest first" },
+  { value: "name", label: "A to Z" },
+  { value: "hard", label: "Most hard ones" },
 ];
 
 export function CompanyExplorer({ companies }: { companies: CompanyCardData[] }) {
@@ -52,7 +51,7 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
 
   return (
     <div className="space-y-6">
-      <div className="glass sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-2xl p-2">
+      <div className="glass-strong sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl p-2">
         <div className="flex h-9 min-w-52 flex-1 items-center gap-2 px-2 sm:flex-none">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <Input
@@ -61,19 +60,19 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
               setQuery(e.target.value);
               setVisible(48);
             }}
-            placeholder={`Search ${companies.length} companies…`}
+            placeholder={`Search ${companies.length} companies`}
             aria-label="Search companies"
             className="h-9 border-none bg-transparent px-0 shadow-none"
           />
         </div>
-        <div className="flex gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Sort companies">
+        <div className="flex gap-1 rounded-lg bg-secondary p-1" role="group" aria-label="Sort companies">
           {SORTS.map((s) => (
             <button
               key={s.value}
               onClick={() => setSort(s.value)}
               aria-pressed={sort === s.value}
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
                 sort === s.value ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -92,7 +91,7 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
           title="No companies found"
           description={
             companies.length === 0
-              ? "The database looks empty — run `npm run db:import` to pull the latest company data."
+              ? "The company list didn't load. Refresh the page to try again."
               : `Nothing matches “${query}”. Try a shorter search.`
           }
         />
@@ -106,16 +105,16 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
                 style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}
               >
                 <Link href={`/companies/${c.slug}`} className="group block h-full">
-                  <Card className="h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                  <Card className="h-full transition-colors duration-200 group-hover:border-foreground/40">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3">
-                        <CompanyLogo name={c.name} logoUrl={c.logoUrl} size={40} />
+                        <CompanyLogo slug={c.slug} name={c.name} size={40} />
                         <div className="min-w-0">
                           <p className="truncate font-display font-semibold group-hover:underline">
                             {c.name}
                           </p>
                           <p className="figure text-xs text-muted-foreground">
-                            {c.totalQuestions} questions
+                            {c.totalQuestions.toLocaleString("en-US")} {c.totalQuestions === 1 ? "question" : "questions"}
                           </p>
                         </div>
                         <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -127,8 +126,9 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
                         className="mt-4"
                       />
                       <div className="figure mt-3 flex justify-between text-xs text-muted-foreground">
-                        <span>{c.easyCount}E · {c.mediumCount}M · {c.hardCount}H</span>
-                        <span>top freq {Math.round(c.topFrequency)}</span>
+                        <span>{c.easyCount} easy</span>
+                        <span>{c.mediumCount} medium</span>
+                        <span>{c.hardCount} hard</span>
                       </div>
                     </CardContent>
                   </Card>
@@ -156,7 +156,7 @@ const CompanyIndex = React.memo(function CompanyIndex({ companies }: { companies
   const sorted = [...companies].sort((a, b) => a.name.localeCompare(b.name, "en"));
   if (sorted.length === 0) return null;
   return (
-    <details className="glass rounded-2xl px-6 py-4">
+    <details className="glass rounded-xl px-6 py-4">
       <summary className="cursor-pointer font-medium">All {sorted.length} companies, A to Z</summary>
       <ul className="mt-4 columns-2 gap-6 text-sm text-muted-foreground sm:columns-3 lg:columns-4">
         {sorted.map((c) => (

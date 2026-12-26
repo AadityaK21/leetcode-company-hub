@@ -245,7 +245,7 @@ export function CodeWorkspace({ slug, signedIn }: { slug: string; signedIn: bool
             {running && <span className="text-muted-foreground">Running…</span>}
             {error && <span className="text-rose-500">{error}</span>}
             {!running && !error && !result && (
-              <span className="text-muted-foreground">Output appears here. Runs on the free Piston sandbox.</span>
+              <span className="text-muted-foreground">Output appears here.</span>
             )}
             {result && (
               <>

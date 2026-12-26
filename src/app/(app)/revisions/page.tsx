@@ -19,7 +19,6 @@ export default async function RevisionsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Spaced repetition"
         title="Revision queue"
         description="Each review doubles the interval — 1, 2, 4, 8 days — until a problem sticks."
       />

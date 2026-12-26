@@ -29,7 +29,7 @@ export default async function ComparePage({
 
   const options: CompareCompanyOption[] = await prisma.company.findMany({
     orderBy: { totalQuestions: "desc" },
-    select: { slug: true, name: true, logoUrl: true, totalQuestions: true },
+    select: { slug: true, name: true, totalQuestions: true },
   });
 
   // Only keep slugs that actually exist.
@@ -40,7 +40,6 @@ export default async function ComparePage({
       id: true,
       slug: true,
       name: true,
-      logoUrl: true,
       totalQuestions: true,
     },
   });
@@ -65,13 +64,16 @@ export default async function ComparePage({
           companies: { some: { companyId: co.id } },
         })),
       },
-      include: {
+      select: {
+        slug: true,
+        title: true,
+        difficulty: true,
+        isPremium: true,
         companies: {
           where: { companyId: { in: companies.map((co) => co.id) } },
           select: { companyId: true, frequency: true },
         },
       },
-      take: 500,
     });
     commonTotal = questions.length;
 
@@ -106,9 +108,8 @@ export default async function ComparePage({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Prep smarter"
         title="Compare companies"
-        description="See the questions your target companies share — every overlap problem you solve preps you for all of them at once."
+        description="See the questions two or three companies share, so one solved question counts for all of them."
       />
 
       <CompareBuilder options={options} selected={valid} />
@@ -126,7 +127,7 @@ export default async function ComparePage({
             {companies.map((co) => (
               <Card key={co.slug}>
                 <CardContent className="flex items-center gap-3 p-5">
-                  <CompanyLogo name={co.name} logoUrl={co.logoUrl} size={36} />
+                  <CompanyLogo slug={co.slug} name={co.name} size={36} />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{co.name}</p>
                     <p className="figure text-xs text-muted-foreground">
@@ -166,7 +167,7 @@ export default async function ComparePage({
                     {companies.map((co) => (
                       <th key={co.slug} className="eyebrow p-3 font-normal">
                         <span className="flex items-center gap-1.5">
-                          <CompanyLogo name={co.name} logoUrl={co.logoUrl} size={18} />
+                          <CompanyLogo slug={co.slug} name={co.name} size={18} />
                           {co.name}
                         </span>
                       </th>

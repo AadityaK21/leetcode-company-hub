@@ -106,7 +106,7 @@ export default async function ProblemPage({ params }: Props) {
       />
       <div className="min-w-0 space-y-6">
         {/* Header */}
-        <div className="glass-strong rounded-3xl p-6 sm:p-8">
+        <div className="glass rounded-xl p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -117,7 +117,7 @@ export default async function ProblemPage({ params }: Props) {
                   </Badge>
                 )}
               </div>
-              <h1 className="font-display text-3xl font-semibold tracking-tight">{question.title}</h1>
+              <h1 className="headline text-4xl sm:text-5xl">{question.title}</h1>
               <p className="figure mt-2 text-sm text-muted-foreground">
                 {question.acceptance != null && `${question.acceptance.toFixed(1)}% acceptance · `}
                 asked by {question._count.companies}{" "}
@@ -137,7 +137,7 @@ export default async function ProblemPage({ params }: Props) {
                 <Link
                   key={t.topic.slug}
                   href={`/problems?topic=${t.topic.slug}`}
-                  className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                  className="rounded-md border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
                 >
                   {t.topic.name}
                 </Link>
@@ -160,7 +160,7 @@ export default async function ProblemPage({ params }: Props) {
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-display text-lg font-semibold">Workspace</h2>
             <p className="text-xs text-muted-foreground">
-              Scratch, run, iterate — then submit on LeetCode
+              Try it here, then submit on LeetCode
             </p>
           </div>
           <CodeWorkspace slug={question.slug} signedIn={!!userId} />
@@ -193,7 +193,7 @@ export default async function ProblemPage({ params }: Props) {
                 href={`/companies/${cq.company.slug}`}
                 className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-accent"
               >
-                <CompanyLogo name={cq.company.name} logoUrl={cq.company.logoUrl} size={28} />
+                <CompanyLogo slug={cq.company.slug} name={cq.company.name} size={28} />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{cq.company.name}</span>
                 <FrequencyMeter value={cq.frequency} />
               </Link>

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Archivo, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import { Providers } from "@/components/providers";
 import { auth } from "@/lib/auth";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+// One variable family does everything; its width axis gives the narrow labels.
+const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-sans" });
+// Code editor only, so it isn't worth loading up front.
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -20,14 +22,19 @@ export const metadata: Metadata = {
   // "./" is the page's own path, so filters and *.vercel.app copies all point to one address.
   alternates: { canonical: "./" },
   openGraph: { type: "website", siteName: "CompanyHub", url: "./" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${sans.variable} ${display.variable} ${mono.variable} font-sans`}>
+      <body className={`${sans.variable} ${mono.variable} font-sans`}>
         <Providers session={session}>{children}</Providers>
+        {/* Counts visits without cookies. Needs Web Analytics switched on in Vercel. */}
+        {process.env.VERCEL_ENV === "production" && (
+          <Script src="/_vercel/insights/script.js" strategy="lazyOnload" />
+        )}
       </body>
     </html>
   );

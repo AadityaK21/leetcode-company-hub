@@ -1,7 +1,8 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { CalendarCheck, ExternalLink, Timer } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCompanyTopicDistribution } from "@/lib/queries";
@@ -63,26 +64,30 @@ export default async function CompanyPage({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-8">
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Companies", path: "/companies" },
-          { name: company.name, path: `/companies/${company.slug}` },
-        ]}
-      />
       {/* Header */}
-      <div className="glass-strong rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-4">
-          <CompanyLogo name={company.name} logoUrl={company.logoUrl} size={56} />
+      <div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+          <CompanyLogo slug={company.slug} name={company.name} size={60} className="rounded-xl border border-border" />
           <div className="min-w-52 flex-1">
-            <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="headline text-4xl sm:text-5xl">
               {company.name} LeetCode questions
             </h1>
-            <p className="figure mt-1 text-sm text-muted-foreground">
+            <p className="figure mt-2.5 text-sm text-muted-foreground">
               {countLabel(company.totalQuestions, "question")}
               {company.lastSyncedAt && ` · updated ${company.lastSyncedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="lime">
+              <Link href={`/plan?company=${company.slug}`}>
+                <CalendarCheck /> Make a plan
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/mock?company=${company.slug}`}>
+                <Timer /> Mock interview
+              </Link>
+            </Button>
             <RandomPickButton company={company.slug} />
             <CompanyBookmarkButton companyId={company.id} />
             <Button asChild variant="outline" size="sm">
@@ -97,7 +102,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+        <div className="mt-8 grid gap-8 border-t border-border pt-6 lg:grid-cols-[1fr_1.2fr] lg:gap-12">
           {/* Difficulty */}
           <div>
             <p className="eyebrow mb-3">Difficulty split</p>
@@ -147,6 +152,12 @@ export default async function CompanyPage({ params, searchParams }: Props) {
       />
 
       <CompanySummary company={company} topics={topics} />
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Companies", path: "/companies" },
+          { name: company.name, path: `/companies/${company.slug}` },
+        ]}
+      />
     </div>
   );
 }

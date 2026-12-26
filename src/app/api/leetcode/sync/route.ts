@@ -58,13 +58,12 @@ export async function POST() {
       },
       update: wasSolved
         ? { verified: true }
-        : { status: "SOLVED", verified: true, solvedAt: new Date() },
+        : { status: "SOLVED", verified: true, solvedAt: existing?.solvedAt ?? new Date() },
     });
 
-    if (!wasSolved) {
-      await recordSolve(user.id, q.id, q.difficulty);
-      imported += 1;
-    }
+    if (!wasSolved) imported += 1;
+    // XP once per question, even if it was unticked in between.
+    if (!existing?.solvedAt) await recordSolve(user.id, q.id, q.difficulty);
   }
 
   // Best-effort "attempted" detection: any recent submission that wasn't

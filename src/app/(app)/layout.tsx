@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           where: { userId, companyId: { not: null } },
           take: 5,
           orderBy: { createdAt: "asc" },
-          include: { company: { select: { slug: true, name: true, logoUrl: true } } },
+          include: { company: { select: { slug: true, name: true } } },
         })
       : [],
     userId ? currentStreak(userId) : 0,

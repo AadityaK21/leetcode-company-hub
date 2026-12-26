@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import GitHub from "next-auth/providers/github";
@@ -42,6 +43,23 @@ class EmailUnverified extends CredentialsSignin {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
+  events: {
+    /** Password sign-ins are recorded in `authorize`; this covers Google. */
+    async signIn({ user, account }) {
+      if (!user.id || account?.provider === "credentials") return;
+      try {
+        const h = await headers();
+        const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+        const userAgent = h.get("user-agent")?.slice(0, 200) ?? null;
+        await prisma.$transaction([
+          prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
+          prisma.activity.create({ data: { userId: user.id, type: "login", meta: { ip, userAgent } } }),
+        ]);
+      } catch {
+        // A missed log line must never stop someone signing in.
+      }
+    },
+  },
   callbacks: {
     ...authConfig.callbacks,
     /**

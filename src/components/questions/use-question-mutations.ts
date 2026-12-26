@@ -1,11 +1,15 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import type { QuestionRow, QuestionsResponse } from "@/lib/question-filters";
 
-async function post(url: string, body: unknown, method = "POST") {
+type UserState = NonNullable<QuestionRow["user"]>;
+type Snapshot = [QueryKey, QuestionsResponse | undefined][];
+
+export async function postJson(url: string, body: unknown, method = "POST") {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -40,24 +44,50 @@ export function useQuestionMutations() {
     queryClient.invalidateQueries({ queryKey: ["bookmarks"] });
   };
 
+  /** Show a change in every loaded list straight away; returns the old lists. */
+  async function patchRow(questionId: string | undefined, change: (u: UserState) => Partial<UserState>) {
+    await queryClient.cancelQueries({ queryKey: ["questions"] });
+    const before: Snapshot = queryClient.getQueriesData<QuestionsResponse>({ queryKey: ["questions"] });
+    queryClient.setQueriesData<QuestionsResponse>({ queryKey: ["questions"] }, (list) =>
+      list && {
+        ...list,
+        rows: list.rows.map((row) => {
+          if (row.id !== questionId) return row;
+          const user = row.user ?? { status: "TODO", verified: false, bookmarked: false, hasNote: false, revision: null };
+          return { ...row, user: { ...user, ...change(user) } };
+        }),
+      }
+    );
+    return { before };
+  }
+
+  function undo(e: Error, context: { before: Snapshot } | undefined) {
+    for (const [key, list] of context?.before ?? []) queryClient.setQueryData(key, list);
+    toast.error(e.message);
+  }
+
   const setStatus = useMutation({
-    mutationFn: (vars: { questionId: string; status: string }) => post("/api/progress", vars),
+    mutationFn: (vars: { questionId: string; status: string }) => postJson("/api/progress", vars),
+    onMutate: (vars) => patchRow(vars.questionId, () => ({ status: vars.status })),
+    onSettled: invalidate,
     onSuccess: (_, vars) => {
-      invalidate();
-      if (vars.status === "SOLVED") toast.success("Marked solved — nice work.");
-      if (vars.status === "MASTERED") toast.success("Mastered. On to the next.");
+      if (vars.status === "SOLVED") toast.success("Marked solved");
+      if (vars.status === "MASTERED") toast.success("Marked mastered");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error, _, context) => undo(e, context),
   });
 
   const toggleBookmark = useMutation({
     mutationFn: (vars: { questionId?: string; companyId?: string; sheetId?: string }) =>
-      post("/api/bookmarks", vars),
+      postJson("/api/bookmarks", vars),
+    // It's a toggle: repeating a request that did get through would undo it.
+    retry: false,
+    onMutate: (vars) => patchRow(vars.questionId, (u) => ({ bookmarked: !u.bookmarked })),
+    onSettled: invalidate,
     onSuccess: (data) => {
-      invalidate();
       toast.success(data.bookmarked ? "Bookmarked" : "Bookmark removed");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error, _, context) => undo(e, context),
   });
 
   const revise = useMutation({
@@ -66,15 +96,15 @@ export function useQuestionMutations() {
       action: "schedule" | "review" | "master" | "remove";
       grade?: "easy" | "medium" | "hard" | "forgot";
     }) =>
-      post("/api/revisions", vars),
+      postJson("/api/revisions", vars),
     onSuccess: (_, vars) => {
       invalidate();
       if (vars.action === "schedule") toast.success("Added to your revision queue");
       if (vars.action === "review") {
         toast.success(
           vars.grade === "forgot"
-            ? "No shame — it's back in tomorrow's queue"
-            : "Reviewed — next round scheduled"
+            ? "Back in tomorrow's list"
+            : "Reviewed. The next date is set."
         );
       }
       if (vars.action === "master") toast.success("Marked mastered");

@@ -19,7 +19,6 @@ export interface OnboardingCompany {
   id: string;
   slug: string;
   name: string;
-  logoUrl: string | null;
   totalQuestions: number;
 }
 
@@ -92,7 +91,7 @@ export function OnboardingDialog({
                   active ? "border-foreground/35 bg-accent" : "border-border hover:border-foreground/30"
                 )}
               >
-                <CompanyLogo name={c.name} logoUrl={c.logoUrl} size={26} />
+                <CompanyLogo slug={c.slug} name={c.name} size={26} />
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
                 {active && <Check className="size-3.5 shrink-0 text-lime" strokeWidth={3} />}
               </button>

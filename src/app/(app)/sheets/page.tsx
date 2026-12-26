@@ -5,12 +5,14 @@ import { auth } from "@/lib/auth";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent } from "@/components/ui/card";
+import { CompanyLogo } from "@/components/shared/company-logo";
 import { Progress } from "@/components/ui/progress";
+import { TOPIC_SHEETS, sheetCompany } from "@/data/sheets";
 
 export const metadata = {
-  title: "LeetCode Study Sheets: Blind 75 and Topic Lists",
+  title: "LeetCode Study Sheets: Blind 75, Company Top 50 and Topics",
   description:
-    "Free LeetCode sheets with progress tracking: Blind 75, plus dynamic programming, graphs, trees, binary search, greedy and sliding window lists built from the questions companies ask most.",
+    "Free LeetCode sheets with progress tracking: Blind 75, the top 50 for Google, Amazon, Microsoft, Meta, TCS and more, SQL, and topic lists built from the questions companies ask most.",
 };
 
 export default async function SheetsPage() {
@@ -34,58 +36,63 @@ export default async function SheetsPage() {
             question: { sheetItems: { some: { sheetId: sheet.id } } },
           },
         });
-      })
+      }),
     );
   }
+
+  const isTopic = (slug: string) => TOPIC_SHEETS.some((t) => t.slug === slug);
+  const groups = [
+    { title: null, sheets: sheets.filter((s) => !sheetCompany(s.slug) && !isTopic(s.slug)) },
+    { title: "By company", sheets: sheets.filter((s) => sheetCompany(s.slug)) },
+    { title: "By topic", sheets: sheets.filter((s) => isTopic(s.slug)) },
+  ].filter((g) => g.sheets.length > 0);
 
   return (
     <div>
       <PageHeader
-        eyebrow="Curated paths"
         title="Study sheets"
-        description="Structured problem lists — Blind 75 plus topic sheets generated from real company frequency."
+        description="Short lists to work through in order. Blind 75, plus sheets made from the questions companies ask most."
       />
 
       {sheets.length === 0 ? (
-        <EmptyState
-          icon={Layers}
-          title="No sheets yet"
-          description="Run `npm run db:seed` after the data import to create Blind 75 and the topic sheets."
-        />
+        <EmptyState icon={Layers} title="No sheets yet" description="Study sheets will show up here soon." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sheets.map((sheet) => {
-            const total = sheet._count.questions;
-            const solved = solvedBySheet[sheet.id] ?? 0;
-            const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
-            return (
-              <Link key={sheet.slug} href={`/sheets/${sheet.slug}`} className="group">
-                <Card className="h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                  <CardContent className="flex h-full flex-col p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-display text-lg font-semibold group-hover:underline">
-                        {sheet.title}
-                      </p>
-                      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                    </div>
-                    <p className="mt-1 line-clamp-2 flex-1 text-sm text-muted-foreground">
-                      {sheet.description}
-                    </p>
-                    <div className="mt-5">
-                      <div className="figure mb-1.5 flex justify-between text-xs text-muted-foreground">
-                        <span>
-                          {userId ? `${solved} / ${total} solved` : `${total} questions`}
-                        </span>
-                        {userId && <span>{pct}%</span>}
-                      </div>
-                      <Progress value={pct} />
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
+        groups.map((group) => (
+          <section key={group.title ?? "general"} className="mb-10">
+            {group.title && <h2 className="mb-4 text-xl font-semibold tracking-tight">{group.title}</h2>}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {group.sheets.map((sheet) => {
+                const company = sheetCompany(sheet.slug);
+                const total = sheet._count.questions;
+                const solved = solvedBySheet[sheet.id] ?? 0;
+                const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
+                return (
+                  <Link key={sheet.slug} href={`/sheets/${sheet.slug}`} className="group">
+                    <Card className="h-full transition-colors duration-200 group-hover:border-foreground/40">
+                      <CardContent className="flex h-full flex-col p-5">
+                        <div className="flex items-center gap-3">
+                          {company && <CompanyLogo slug={company} name={sheet.title} size={28} />}
+                          <p className="flex-1 text-lg font-semibold tracking-tight">{sheet.title}</p>
+                          <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                        </div>
+                        <p className="mt-1 line-clamp-2 flex-1 text-sm text-muted-foreground">
+                          {sheet.description}
+                        </p>
+                        <div className="mt-5">
+                          <div className="figure mb-1.5 flex justify-between text-xs text-muted-foreground">
+                            <span>{userId ? `${solved} / ${total} solved` : `${total} questions`}</span>
+                            {userId && <span>{pct}%</span>}
+                          </div>
+                          <Progress value={pct} />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

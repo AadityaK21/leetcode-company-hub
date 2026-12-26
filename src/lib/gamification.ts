@@ -54,12 +54,15 @@ async function checkAchievements(userId: string, difficulty: Difficulty) {
   if ((await currentStreak(userId)) >= 7) await grant(userId, "week-streak");
 }
 
-/** Consecutive days (UTC) with at least one activity, ending today or yesterday. */
+/** What counts as practising. Signing in or bookmarking doesn't keep a streak. */
+const PRACTICE = ["solved", "attempted", "revision"];
+
+/** Consecutive days (UTC) with some practice, ending today or yesterday. */
 export async function currentStreak(userId: string): Promise<number> {
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - 366);
   const rows = await prisma.activity.findMany({
-    where: { userId, createdAt: { gte: since } },
+    where: { userId, type: { in: PRACTICE }, createdAt: { gte: since } },
     select: { createdAt: true },
   });
   const days = new Set(rows.map((r) => r.createdAt.toISOString().slice(0, 10)));

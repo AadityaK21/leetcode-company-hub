@@ -163,7 +163,7 @@ export function QuestionTable({
       )}
 
       {/* Sticky filter bar */}
-      <div className="glass sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-2xl p-2">
+      <div className="glass-strong sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl p-2">
         <Input
           value={q}
           onChange={(e) => resetPage(setQ)(e.target.value)}
@@ -185,14 +185,14 @@ export function QuestionTable({
         )}
         {data && (
           <span className="figure ml-auto pr-2 text-xs text-muted-foreground">
-            {data.total} results
+            {data.total.toLocaleString("en-US")} {data.total === 1 ? "question" : "questions"}
           </span>
         )}
       </div>
 
       {/* Table */}
       <div className="glass overflow-x-auto rounded-2xl">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full text-sm md:min-w-[720px]">
           <thead>
             <tr className="border-b border-border/70 text-left">
               <Th className="w-10">
@@ -205,15 +205,17 @@ export function QuestionTable({
                 Level
               </Th>
               {company && (
-                <Th sortable onSort={() => toggleSort("frequency")} active={sort === "frequency"}>
+                <Th className="hidden md:table-cell" sortable onSort={() => toggleSort("frequency")} active={sort === "frequency"}>
                   Frequency
                 </Th>
               )}
-              <Th sortable onSort={() => toggleSort("acceptance")} active={sort === "acceptance"}>
+              <Th className="hidden md:table-cell" sortable onSort={() => toggleSort("acceptance")} active={sort === "acceptance"}>
                 Acceptance
               </Th>
-              {hasTopics && <Th>Topics</Th>}
-              <Th className="w-28 text-right">Actions</Th>
+              {hasTopics && <Th className="hidden lg:table-cell">Topics</Th>}
+              <Th className="w-10 text-right md:w-28">
+                <span className="sr-only md:not-sr-only">Actions</span>
+              </Th>
             </tr>
           </thead>
           <tbody>
@@ -221,12 +223,12 @@ export function QuestionTable({
               Array.from({ length: 8 }).map((_, i) => (
                 <tr key={i} className="border-b border-border/40 last:border-0">
                   <td className="p-3"><Skeleton className="size-5 rounded-md" /></td>
-                  <td className="p-3"><Skeleton className="h-4 w-56" /></td>
+                  <td className="p-3"><Skeleton className="h-4 w-full max-w-56" /></td>
                   <td className="p-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
-                  {company && <td className="p-3"><Skeleton className="h-4 w-20" /></td>}
-                  <td className="p-3"><Skeleton className="h-4 w-12" /></td>
-                  {hasTopics && <td className="p-3"><Skeleton className="h-4 w-32" /></td>}
-                  <td className="p-3"><Skeleton className="ml-auto h-8 w-20" /></td>
+                  {company && <td className="hidden p-3 md:table-cell"><Skeleton className="h-4 w-20" /></td>}
+                  <td className="hidden p-3 md:table-cell"><Skeleton className="h-4 w-12" /></td>
+                  {hasTopics && <td className="hidden p-3 lg:table-cell"><Skeleton className="h-4 w-32" /></td>}
+                  <td className="p-3"><Skeleton className="ml-auto size-8 md:w-20" /></td>
                 </tr>
               ))}
 
@@ -241,7 +243,7 @@ export function QuestionTable({
           <EmptyState
             icon={SearchX}
             title="No questions match"
-            description="Try clearing a filter or searching a different term. If the database is empty, run the data import first."
+            description="Try clearing a filter or searching for something else."
             className="m-4 border-none bg-transparent"
           />
         )}
@@ -341,7 +343,7 @@ function Row({
                 setStatus.mutate({ questionId: row.id, status: solved ? "TODO" : "SOLVED" })
               }
               className={cn(
-                "flex size-5 items-center justify-center rounded-md border transition-all",
+                "relative flex size-5 items-center justify-center rounded border transition-[background-color,border-color,transform] duration-200 before:absolute before:-inset-3 before:content-[''] active:scale-90",
                 solved
                   ? "border-lime bg-lime text-lime-foreground"
                   : "border-border hover:border-foreground/40"
@@ -354,13 +356,16 @@ function Row({
         </Tooltip>
       </td>
 
-      <td className="max-w-[320px] p-3">
+      <td className="p-3 md:max-w-[320px]">
         <div className="flex items-center gap-2">
           <a
             href={row.leetcodeUrl}
             target="_blank"
             rel="noreferrer"
-            className={cn("truncate font-medium hover:underline", solved && "text-muted-foreground")}
+            className={cn(
+              "line-clamp-2 font-medium transition-colors hover:underline md:line-clamp-1",
+              solved && "text-muted-foreground"
+            )}
           >
             {row.title}
           </a>
@@ -393,15 +398,15 @@ function Row({
       <td className="p-3"><DifficultyBadge difficulty={row.difficulty} /></td>
 
       {showFrequency && (
-        <td className="p-3"><FrequencyMeter value={row.frequency ?? 0} /></td>
+        <td className="hidden p-3 md:table-cell"><FrequencyMeter value={row.frequency ?? 0} /></td>
       )}
 
-      <td className="figure p-3 text-muted-foreground">
+      <td className="figure hidden p-3 text-muted-foreground md:table-cell">
         {row.acceptance != null ? `${row.acceptance.toFixed(1)}%` : "—"}
       </td>
 
       {showTopics && (
-        <td className="max-w-[200px] p-3">
+        <td className="hidden max-w-[200px] p-3 lg:table-cell">
           <span className="line-clamp-1 text-xs text-muted-foreground">
             {row.topics.slice(0, 3).join(" · ") || "—"}
           </span>
@@ -415,7 +420,7 @@ function Row({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="hidden size-8 md:inline-flex"
                 aria-label={row.user?.bookmarked ? "Remove bookmark" : "Bookmark"}
                 onClick={() => guard() && toggleBookmark.mutate({ questionId: row.id })}
               >
@@ -441,6 +446,12 @@ function Row({
                 <a href={row.leetcodeUrl} target="_blank" rel="noreferrer">
                   <ExternalLink /> Open on LeetCode
                 </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="md:hidden"
+                onClick={() => guard() && toggleBookmark.mutate({ questionId: row.id })}
+              >
+                <Bookmark /> {row.user?.bookmarked ? "Remove bookmark" : "Bookmark"}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => guard() && revise.mutate({ questionId: row.id, action: "schedule" })}
@@ -479,14 +490,14 @@ function FilterPills({
   options: readonly { value: string; label: string }[];
 }) {
   return (
-    <div className="flex gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Difficulty filter">
+    <div className="flex gap-1 rounded-lg bg-secondary p-1" role="group" aria-label="Difficulty filter">
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={cn(
-            "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+            "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
             value === o.value ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -512,7 +523,7 @@ function FilterSelect({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="rounded-full">
+        <Button variant="outline" size="sm">
           {value ? current.label : label}
         </Button>
       </DropdownMenuTrigger>

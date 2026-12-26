@@ -22,7 +22,7 @@ export default async function BookmarksPage() {
     include: {
       question: { select: { slug: true, title: true, difficulty: true } },
       company: {
-        select: { slug: true, name: true, logoUrl: true, totalQuestions: true },
+        select: { slug: true, name: true, totalQuestions: true },
       },
       sheet: { select: { slug: true, title: true } },
     },
@@ -35,7 +35,6 @@ export default async function BookmarksPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Saved"
         title="Bookmarks"
         description="Problems, companies, and sheets you've saved for later."
       />
@@ -87,7 +86,7 @@ export default async function BookmarksPage() {
                     href={`/companies/${b.company!.slug}`}
                     className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-accent"
                   >
-                    <CompanyLogo name={b.company!.name} logoUrl={b.company!.logoUrl} size={28} />
+                    <CompanyLogo slug={b.company!.slug} name={b.company!.name} size={28} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{b.company!.name}</span>
                     <span className="figure text-xs text-muted-foreground">
                       {b.company!.totalQuestions} questions

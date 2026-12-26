@@ -9,7 +9,6 @@ import { CompanyLogo } from "@/components/shared/company-logo";
 export interface CompareCompanyOption {
   slug: string;
   name: string;
-  logoUrl: string | null;
   totalQuestions: number;
 }
 
@@ -53,7 +52,7 @@ export function CompareBuilder({
             key={c.slug}
             className="flex items-center gap-2 rounded-full bg-primary py-1 pl-1 pr-2 text-sm font-medium text-primary-foreground"
           >
-            <CompanyLogo name={c.name} logoUrl={c.logoUrl} size={22} />
+            <CompanyLogo slug={c.slug} name={c.name} size={22} />
             {c.name}
             <button
               onClick={() => apply(selected.filter((s) => s !== c.slug))}

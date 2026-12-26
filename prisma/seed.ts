@@ -1,5 +1,6 @@
 import { PrismaClient, Difficulty } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { buildSheets } from "../scripts/lib/sheets";
 import { BLIND_75 } from "../src/data/blind75";
 import { strongPassword } from "../src/lib/validations";
 
@@ -13,15 +14,6 @@ const ACHIEVEMENTS = [
   { slug: "first-hard", title: "Boss Fight", description: "Solve your first Hard problem.", icon: "swords", tier: "silver", xpReward: 100 },
   { slug: "week-streak", title: "Momentum", description: "Practice 7 days in a row.", icon: "calendar-check", tier: "silver", xpReward: 150 },
   { slug: "note-taker", title: "Scribe", description: "Write notes on 10 problems.", icon: "notebook-pen", tier: "bronze", xpReward: 50 },
-];
-
-const TOPIC_SHEETS = [
-  { topicSlug: "dynamic-programming", slug: "dynamic-programming", title: "Dynamic Programming Sheet" },
-  { topicSlug: "graph", slug: "graphs", title: "Graphs Sheet" },
-  { topicSlug: "tree", slug: "trees", title: "Trees Sheet" },
-  { topicSlug: "binary-search", slug: "binary-search", title: "Binary Search Sheet" },
-  { topicSlug: "greedy", slug: "greedy", title: "Greedy Sheet" },
-  { topicSlug: "sliding-window", slug: "sliding-window", title: "Sliding Window Sheet" },
 ];
 
 async function main() {
@@ -98,33 +90,9 @@ async function main() {
   });
   console.log("Blind 75 sheet ready.");
 
-  // --- Topic sheets from imported data (skipped when topics are absent) ---
-  for (const sheet of TOPIC_SHEETS) {
-    const topic = await prisma.topic.findUnique({ where: { slug: sheet.topicSlug } });
-    if (!topic) continue;
-    const questions = await prisma.question.findMany({
-      where: { topics: { some: { topicId: topic.id } } },
-      orderBy: { companies: { _count: "desc" } },
-      take: 30,
-      select: { id: true },
-    });
-    if (questions.length === 0) continue;
-    const created = await prisma.studySheet.upsert({
-      where: { slug: sheet.slug },
-      create: {
-        slug: sheet.slug,
-        title: sheet.title,
-        description: `The 30 most frequently asked ${sheet.title.replace(" Sheet", "")} problems across all companies.`,
-      },
-      update: {},
-    });
-    await prisma.studySheetQuestion.deleteMany({ where: { sheetId: created.id } });
-    await prisma.studySheetQuestion.createMany({
-      data: questions.map((q, i) => ({ sheetId: created.id, questionId: q.id, order: i })),
-      skipDuplicates: true,
-    });
-    console.log(`Sheet ready: ${sheet.title}`);
-  }
+  // --- Sheets made from imported data (skipped when there is none yet) ---
+  const sheets = await buildSheets(prisma);
+  console.log(`${sheets.total} sheets from company data ready.`);
 
   console.log("Seed complete.");
 }

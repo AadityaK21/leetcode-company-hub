@@ -1,11 +1,11 @@
 /**
- * Shared helper: pull real topic tags from LeetCode's public GraphQL API and
- * link them to questions already in the database.
+ * Shared helper: read LeetCode's public problem list and bring topic tags,
+ * acceptance rates and Premium marks in the database up to date.
  *
  * Used by both `scripts/enrich-topics.ts` (standalone) and the tail end of
  * `scripts/import-data.ts` (so every sync stays tagged).
  */
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 
 const GRAPHQL = process.env.LEETCODE_GRAPHQL ?? "https://leetcode.com/graphql";
 const PAGE_SIZE = 100;
@@ -114,6 +114,8 @@ const LIST_QUERY = `
       total: totalNum
       questions: data {
         titleSlug
+        acRate
+        isPaidOnly
         topicTags { name slug }
       }
     }
@@ -123,26 +125,33 @@ const SINGLE_QUERY = `
   query questionData($titleSlug: String!) {
     question(titleSlug: $titleSlug) {
       titleSlug
+      acRate
+      isPaidOnly
       topicTags { name slug }
     }
   }`;
 
+interface Problem {
+  titleSlug: string;
+  acRate: number | null;
+  isPaidOnly: boolean;
+  topicTags: Tag[] | null;
+}
+
 type ListResponse = {
   problemsetQuestionList: {
     total: number;
-    questions: { titleSlug: string; topicTags: Tag[] }[];
+    questions: Problem[];
   };
 };
 
-type SingleResponse = {
-  question: { titleSlug: string; topicTags: Tag[] } | null;
-};
+type SingleResponse = { question: Problem | null };
 
 type Logger = (msg: string) => void;
 
-/** Page through the whole problem set, returning slug -> tags. */
-async function fetchBulkTagMap(log: Logger): Promise<Map<string, Tag[]>> {
-  const map = new Map<string, Tag[]>();
+/** Page through the whole problem set, returning slug -> problem. */
+async function fetchProblems(log: Logger): Promise<Map<string, Problem>> {
+  const map = new Map<string, Problem>();
   let skip = 0;
   let total = Infinity;
 
@@ -156,7 +165,7 @@ async function fetchBulkTagMap(log: Logger): Promise<Map<string, Tag[]>> {
     const page = data.problemsetQuestionList;
     total = page.total ?? 0;
     for (const q of page.questions) {
-      map.set(q.titleSlug.toLowerCase(), q.topicTags ?? []);
+      map.set(q.titleSlug.toLowerCase(), q);
     }
     skip += PAGE_SIZE;
     log(`  bulk: ${Math.min(skip, total)}/${total} problems`);
@@ -166,43 +175,64 @@ async function fetchBulkTagMap(log: Logger): Promise<Map<string, Tag[]>> {
   return map;
 }
 
-/**
- * Backfill topic tags for every question already in the DB.
- * Returns a small summary for logging by the caller.
- */
+/** Save acceptance rates and Premium marks that differ from what we have. */
+async function saveFacts(prisma: PrismaClient, problems: Map<string, Problem>): Promise<number> {
+  const questions = await prisma.question.findMany({
+    select: { id: true, slug: true, acceptance: true, isPremium: true },
+  });
+  const changes = questions.flatMap((q) => {
+    const p = problems.get(q.slug.toLowerCase());
+    if (!p || typeof p.acRate !== "number") return [];
+    const acceptance = Math.round(p.acRate * 10) / 10;
+    // Rates drift by a hair every day; that isn't worth a write.
+    const moved = q.acceptance === null || Math.abs(q.acceptance - acceptance) >= 0.5;
+    return moved || q.isPremium !== p.isPaidOnly ? [{ id: q.id, acceptance, isPremium: p.isPaidOnly }] : [];
+  });
+  for (const batch of chunk(changes, 500)) {
+    const values = batch.map((c) => Prisma.sql`(${c.id}, ${c.acceptance}::float8, ${c.isPremium}::boolean)`);
+    await prisma.$executeRaw`
+      UPDATE "Question" q
+      SET "acceptance" = v.acceptance, "isPremium" = v.premium, "updatedAt" = NOW()
+      FROM (VALUES ${Prisma.join(values)}) AS v(id, acceptance, premium)
+      WHERE q."id" = v.id
+    `;
+  }
+  return changes.length;
+}
+
+/** Bring every question already in the DB up to date with LeetCode's own list. */
 export async function enrichTopics(
   prisma: PrismaClient,
   log: Logger = () => {}
-): Promise<{ topics: number; matched: number; links: number }> {
-  log(`Fetching topic tags from ${GRAPHQL} …`);
-  const tagMap = await fetchBulkTagMap(log);
-  log(`Bulk map covers ${tagMap.size} problems.`);
+): Promise<{ topics: number; matched: number; links: number; facts: number }> {
+  log(`Reading the problem list from ${GRAPHQL} …`);
+  const problems = await fetchProblems(log);
+  log(`The list covers ${problems.size} problems.`);
 
-  const dbQuestions = await prisma.question.findMany({ select: { id: true, slug: true } });
-  log(`Questions in DB: ${dbQuestions.length}.`);
+  const dbQuestions = await prisma.question.findMany({
+    select: { id: true, slug: true, _count: { select: { topics: true } } },
+  });
 
-  // Fallback per-slug lookups for anything the bulk list missed.
-  const missing = dbQuestions.filter((q) => !tagMap.has(q.slug.toLowerCase()));
-  if (missing.length > 0) {
-    const toLookup = missing.slice(0, MAX_FALLBACKS);
-    log(`${missing.length} not in bulk list; looking up ${toLookup.length} individually…`);
-    for (const q of toLookup) {
-      try {
-        const data = await gql<SingleResponse>(SINGLE_QUERY, { titleSlug: q.slug });
-        if (data.question?.topicTags?.length) {
-          tagMap.set(q.slug.toLowerCase(), data.question.topicTags);
-        }
-      } catch {
-        /* skip individual failures */
-      }
-      await sleep(FALLBACK_DELAY_MS);
+  // Look up what the list missed, but only questions we know nothing about.
+  const missing = dbQuestions
+    .filter((q) => !problems.has(q.slug.toLowerCase()) && q._count.topics === 0)
+    .slice(0, MAX_FALLBACKS);
+  if (missing.length > 0) log(`Looking up ${missing.length} questions the list missed…`);
+  for (const q of missing) {
+    try {
+      const { question } = await gql<SingleResponse>(SINGLE_QUERY, { titleSlug: q.slug });
+      if (question) problems.set(q.slug.toLowerCase(), question);
+    } catch {
+      /* skip individual failures */
     }
+    await sleep(FALLBACK_DELAY_MS);
   }
 
   const tagged = dbQuestions
-    .map((q) => ({ id: q.id, tags: tagMap.get(q.slug.toLowerCase()) ?? [] }))
+    .map((q) => ({ id: q.id, tags: problems.get(q.slug.toLowerCase())?.topicTags ?? [] }))
     .filter((q) => q.tags.length > 0);
   const { topics, links } = await linkTopics(prisma, tagged);
+  const facts = await saveFacts(prisma, problems);
 
-  return { topics, matched: tagged.length, links };
+  return { topics, matched: tagged.length, links, facts };
 }

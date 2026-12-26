@@ -105,7 +105,7 @@ export default async function DashboardPage() {
       orderBy: { createdAt: "asc" },
       include: {
         company: {
-          select: { slug: true, name: true, logoUrl: true, totalQuestions: true },
+          select: { slug: true, name: true, totalQuestions: true },
         },
       },
     }),
@@ -119,7 +119,7 @@ export default async function DashboardPage() {
       prisma.company.findMany({
         orderBy: { totalQuestions: "desc" },
         take: 12,
-        select: { id: true, slug: true, name: true, logoUrl: true, totalQuestions: true },
+        select: { id: true, slug: true, name: true, totalQuestions: true },
       }),
       prisma.studySheet.findMany({
         where: { isOfficial: true },
@@ -144,23 +144,22 @@ export default async function DashboardPage() {
   const dailySolved =
     dailySolvedRecord?.status === "SOLVED" || dailySolvedRecord?.status === "MASTERED";
   const todaySolved = heatCounts[new Date().toISOString().slice(0, 10)] ?? 0;
-  const dailyGoal = user?.settings?.dailyGoal ?? 2;
+  const dailyGoal = user?.settings?.dailyGoal ?? 3;
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Dashboard"
         title={`Welcome back, ${firstName}`}
         description={
           todaySolved >= dailyGoal
-            ? `Daily goal hit — ${todaySolved}/${dailyGoal} solved today. Keep the streak alive.`
-            : `${todaySolved}/${dailyGoal} toward today's goal.`
+            ? `Today's goal is done: ${todaySolved} solved.`
+            : `${todaySolved} of ${dailyGoal} solved today.`
         }
         actions={
           <Button asChild variant="lime">
-            <Link href="/companies">
-              Continue prepping <ArrowRight />
+            <Link href="/plan">
+              Your interview plan <ArrowRight />
             </Link>
           </Button>
         }
@@ -201,7 +200,7 @@ export default async function DashboardPage() {
                   href={`/companies/${b.company.slug}`}
                   className="glass flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-medium transition-colors hover:bg-accent"
                 >
-                  <CompanyLogo name={b.company.name} logoUrl={b.company.logoUrl} size={22} />
+                  <CompanyLogo slug={b.company.slug} name={b.company.name} size={22} />
                   {b.company.name}
                 </Link>
               )

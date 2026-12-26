@@ -12,7 +12,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     include: {
       question: { select: { slug: true, title: true, difficulty: true } },
-      company: { select: { slug: true, name: true, totalQuestions: true, logoUrl: true } },
+      company: { select: { slug: true, name: true, totalQuestions: true } },
       sheet: { select: { slug: true, title: true } },
     },
   });

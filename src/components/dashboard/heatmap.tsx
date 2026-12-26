@@ -39,9 +39,13 @@ export function Heatmap({ counts }: { counts: Record<string, number> }) {
 
   return (
     <div className="overflow-x-auto">
-      <div className="flex gap-[3px]" role="img" aria-label="Solve activity for the last 26 weeks">
+      <div
+        className="grid min-w-[420px] grid-flow-col auto-cols-fr gap-1"
+        role="img"
+        aria-label="Solve activity for the last 26 weeks"
+      >
         {columns.map((week, wi) => (
-          <div key={wi} className="flex flex-col gap-[3px]">
+          <div key={wi} className="flex flex-col gap-1">
             {week.map((day) => (
               <div
                 key={day.date.toISOString()}
@@ -50,13 +54,13 @@ export function Heatmap({ counts }: { counts: Record<string, number> }) {
                   day: "numeric",
                   timeZone: "UTC",
                 })}`}
-                className={cn("size-[11px] rounded-[3px]", level(day.count))}
+                className={cn("aspect-square w-full rounded-[3px]", level(day.count))}
               />
             ))}
           </div>
         ))}
       </div>
-      <div className="figure mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <div className="figure mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
         Less
         <span className="size-[11px] rounded-[3px] bg-secondary" />
         <span className="size-[11px] rounded-[3px] bg-lime/30" />

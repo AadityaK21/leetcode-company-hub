@@ -87,3 +87,29 @@ export const getSimilarCompanies = unstable_cache(
   ["similar-companies"],
   { revalidate: 86_400 }
 );
+
+/**
+ * Frequencies of a company's most-asked questions, highest first. Used to show
+ * how much a study plan gets through.
+ */
+export const getFrequencyCurves = unstable_cache(
+  async (slugs: string[], take: number) => {
+    const companies = await prisma.company.findMany({
+      where: { slug: { in: slugs } },
+      select: {
+        slug: true,
+        name: true,
+        totalQuestions: true,
+        questions: { orderBy: { frequency: "desc" }, take, select: { frequency: true } },
+      },
+    });
+    return slugs.flatMap((slug) => {
+      const c = companies.find((x) => x.slug === slug);
+      return c
+        ? [{ slug, name: c.name, total: c.totalQuestions, curve: c.questions.map((q) => Math.round(q.frequency)) }]
+        : [];
+    });
+  },
+  ["frequency-curves"],
+  { revalidate: 3600 }
+);

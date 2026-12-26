@@ -37,7 +37,6 @@ export default async function ProblemsPage({ searchParams }: Props) {
   return (
     <div>
       <PageHeader
-        eyebrow="Problem bank"
         title="Most asked LeetCode questions"
         description="Every question across every company, ranked by how many companies ask it."
         actions={<RandomPickButton variant="lime" />}
