@@ -18,6 +18,9 @@ const config: Config = {
         secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
+        easy: "hsl(var(--easy))",
+        medium: "hsl(var(--medium))",
+        hard: "hsl(var(--hard))",
         lime: { DEFAULT: "hsl(var(--lime))", foreground: "hsl(var(--lime-foreground))" },
         destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
@@ -29,12 +32,12 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {
-        "3xl": "calc(var(--radius) + 6px)",
-        "2xl": "calc(var(--radius) + 2px)",
+        "3xl": "var(--radius)",
+        "2xl": "var(--radius)",
         xl: "var(--radius)",
-        lg: "calc(var(--radius) - 2px)",
-        md: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 6px)",
+        lg: "var(--radius)",
+        md: "var(--radius)",
+        sm: "calc(var(--radius) - 1px)",
       },
       transitionTimingFunction: {
         out: "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -48,6 +51,9 @@ const config: Config = {
           "60%": { transform: "scale(1.25)", opacity: "1" },
           "100%": { transform: "scale(1)" },
         },
+        turnIn: {
+          from: { transform: "rotate(-90deg) scale(0.4)", opacity: "0" },
+        },
         flame: {
           "0%, 100%": { transform: "scale(1)", opacity: "1" },
           "50%": { transform: "scale(1.12)", opacity: "0.85" },
@@ -56,6 +62,7 @@ const config: Config = {
       animation: {
         shimmer: "shimmer 1.6s infinite",
         "check-pop": "checkPop 0.25s ease-out",
+        "turn-in": "turnIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
         flame: "flame 1.8s ease-in-out infinite",
       },
     },

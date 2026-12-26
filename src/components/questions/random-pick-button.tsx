@@ -14,7 +14,7 @@ export function RandomPickButton({
 }: {
   company?: string;
   sheet?: string;
-  variant?: "outline" | "lime";
+  variant?: "outline" | "default";
 }) {
   const router = useRouter();
   const [loading, setLoading] = React.useState(false);

@@ -104,15 +104,15 @@ export function CompanyPicker({
         className={cn(
           "min-w-0 flex-1 outline-none transition-colors",
           photo
-            ? "h-14 border border-white/60 bg-black/25 px-5 text-base font-medium text-white placeholder:text-white/70 focus:border-white focus:bg-black/45"
-            : "h-10 rounded-lg border border-input bg-card pl-9 pr-3 text-sm font-medium placeholder:text-muted-foreground focus:border-foreground/50"
+            ? "h-14 rounded-md bg-background px-5 text-base font-medium text-foreground placeholder:text-muted-foreground"
+            : "h-10 rounded-md border border-input bg-background pl-9 pr-3 text-sm font-medium placeholder:text-muted-foreground focus:border-foreground/50"
         )}
       />
       {photo && (
         <button
           type="submit"
           aria-label="Show questions"
-          className="group -ml-px grid size-14 shrink-0 place-items-center rounded-full border border-white/60 text-white transition-colors duration-300 hover:bg-white hover:text-black"
+          className="group ml-1 grid size-14 shrink-0 place-items-center rounded-md bg-white text-black transition-colors duration-300 hover:bg-black hover:text-white"
         >
           <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-0.5" />
         </button>
@@ -122,10 +122,8 @@ export function CompanyPicker({
           id={listId}
           role="listbox"
           className={cn(
-            "card-enter absolute inset-x-0 z-30 border p-1.5 shadow-2xl",
-            photo
-              ? "bottom-full mb-2 mr-14 border-white/25 bg-[#101815] text-white"
-              : "top-full mt-1.5 rounded-lg border-border bg-popover"
+            "card-enter absolute inset-x-0 z-30 rounded-md border border-border bg-popover p-1.5 text-foreground shadow-2xl",
+            photo ? "bottom-full mb-2 mr-[3.75rem]" : "top-full mt-1.5"
           )}
         >
           {matches.map((m, i) => (
@@ -140,14 +138,13 @@ export function CompanyPicker({
                 pick(m);
               }}
               className={cn(
-                "flex cursor-pointer items-center gap-3 px-2.5 py-2 text-sm transition-colors",
-                !photo && "rounded-md",
-                i === active && (photo ? "bg-white/10" : "bg-accent")
+                "flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors",
+                i === active && "bg-accent"
               )}
             >
               <CompanyLogo slug={m.slug} name={m.name} size={24} />
               <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
-              <span className={cn("figure", photo ? "text-white/65" : "text-muted-foreground")}>
+              <span className="mono text-[13px] text-muted-foreground">
                 {m.totalQuestions.toLocaleString("en-US")}
               </span>
             </li>

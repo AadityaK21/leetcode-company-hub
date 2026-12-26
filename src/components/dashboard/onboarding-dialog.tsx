@@ -167,7 +167,7 @@ export function OnboardingDialog({
                 key={i}
                 className={cn(
                   "h-1.5 rounded-full transition-all duration-300",
-                  i === step ? "w-6 bg-lime" : "w-1.5 bg-secondary"
+                  i === step ? "w-6 bg-foreground" : "w-1.5 bg-secondary"
                 )}
               />
             ))}
@@ -189,11 +189,11 @@ export function OnboardingDialog({
               </Button>
             )}
             {step < steps.length - 1 ? (
-              <Button variant="lime" onClick={() => setStep(step + 1)}>
+              <Button onClick={() => setStep(step + 1)}>
                 Continue
               </Button>
             ) : (
-              <Button variant="lime" onClick={() => finish(false)} disabled={saving}>
+              <Button onClick={() => finish(false)} disabled={saving}>
                 {saving && <Loader2 className="animate-spin" />} Finish setup
               </Button>
             )}

@@ -44,20 +44,20 @@ export function CompareBuilder({
     .slice(0, 8);
 
   return (
-    <div className="glass space-y-3 rounded-2xl p-4">
+    <div className="space-y-4">
       {/* Selected chips */}
       <div className="flex flex-wrap items-center gap-2">
         {chosen.map((c) => (
           <span
             key={c.slug}
-            className="flex items-center gap-2 rounded-full bg-primary py-1 pl-1 pr-2 text-sm font-medium text-primary-foreground"
+            className="flex items-center gap-2 rounded-md bg-primary py-1 pl-1 pr-2 text-sm font-medium text-primary-foreground"
           >
             <CompanyLogo slug={c.slug} name={c.name} size={22} />
             {c.name}
             <button
               onClick={() => apply(selected.filter((s) => s !== c.slug))}
               aria-label={`Remove ${c.name}`}
-              className="rounded-full p-0.5 transition-colors hover:bg-primary-foreground/20"
+              className="rounded-sm p-1 transition-colors hover:bg-primary-foreground/20"
             >
               <X className="size-3" />
             </button>
@@ -65,7 +65,7 @@ export function CompareBuilder({
         ))}
         {chosen.length === 0 && (
           <span className="text-sm text-muted-foreground">
-            Pick 2–3 companies to see what they ask in common.
+            Pick two or three companies.
           </span>
         )}
       </div>
@@ -73,14 +73,14 @@ export function CompareBuilder({
       {/* Search + suggestions */}
       {selected.length < MAX && (
         <>
-          <div className="flex h-10 items-center gap-2 rounded-xl border border-border px-3">
+          <div className="flex h-12 items-center gap-3 rounded-md border border-border px-3">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Add a company (${selected.length}/${MAX})…`}
+              placeholder={`Add a company (${selected.length} of ${MAX})`}
               aria-label="Search companies to compare"
-              className="h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="h-full w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -92,12 +92,11 @@ export function CompareBuilder({
                   setQuery("");
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium",
-                  "transition-colors hover:border-foreground/30 hover:bg-accent"
+                  "flip flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[13px] font-medium",
                 )}
               >
                 <Plus className="size-3" /> {o.name}
-                <span className="figure text-muted-foreground">{o.totalQuestions}</span>
+                <span className="mono text-xs text-muted-foreground">{o.totalQuestions}</span>
               </button>
             ))}
           </div>

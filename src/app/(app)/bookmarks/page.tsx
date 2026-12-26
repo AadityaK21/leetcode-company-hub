@@ -45,7 +45,7 @@ export default async function BookmarksPage() {
           title="Nothing bookmarked yet"
           description="Tap the bookmark icon on any problem row or company page and it'll show up here."
           action={
-            <Button asChild variant="lime" size="sm">
+            <Button asChild size="sm">
               <Link href="/companies">Browse companies</Link>
             </Button>
           }
@@ -55,16 +55,16 @@ export default async function BookmarksPage() {
           {questionBookmarks.length > 0 && (
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle className="font-display text-lg">
-                  Problems <span className="figure text-sm text-muted-foreground">({questionBookmarks.length})</span>
+                <CardTitle>
+                  Problems <span className="mono text-sm text-muted-foreground">({questionBookmarks.length})</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              <CardContent className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                 {questionBookmarks.map((b) => (
                   <Link
                     key={b.id}
                     href={`/problems/${b.question!.slug}`}
-                    className="flex items-center justify-between gap-3 rounded-xl p-2.5 transition-colors hover:bg-accent"
+                    className="flip flex items-center justify-between gap-3 border-t border-border px-2 py-3"
                   >
                     <span className="min-w-0 truncate text-sm font-medium">{b.question!.title}</span>
                     <DifficultyBadge difficulty={b.question!.difficulty} />
@@ -77,18 +77,18 @@ export default async function BookmarksPage() {
           {companyBookmarks.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="font-display text-lg">Companies</CardTitle>
+                <CardTitle>Companies</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-1">
+              <CardContent>
                 {companyBookmarks.map((b) => (
                   <Link
                     key={b.id}
                     href={`/companies/${b.company!.slug}`}
-                    className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-accent"
+                    className="flip flex items-center gap-3 border-t border-border px-2 py-3"
                   >
                     <CompanyLogo slug={b.company!.slug} name={b.company!.name} size={28} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{b.company!.name}</span>
-                    <span className="figure text-xs text-muted-foreground">
+                    <span className="mono text-xs text-muted-foreground">
                       {b.company!.totalQuestions} questions
                     </span>
                   </Link>
@@ -100,14 +100,14 @@ export default async function BookmarksPage() {
           {sheetBookmarks.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="font-display text-lg">Sheets</CardTitle>
+                <CardTitle>Sheets</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-1">
+              <CardContent>
                 {sheetBookmarks.map((b) => (
                   <Link
                     key={b.id}
                     href={`/sheets/${b.sheet!.slug}`}
-                    className="block rounded-xl p-2.5 text-sm font-medium transition-colors hover:bg-accent"
+                    className="flip block border-t border-border px-2 py-3 text-sm font-medium"
                   >
                     {b.sheet!.title}
                   </Link>

@@ -22,7 +22,7 @@ export function WeeklyChart({ data }: { data: { day: string; solved: number }[] 
         {summary.map((s, i) => (
           <div
             key={s.label}
-            className="card-enter rounded-xl bg-secondary/60 px-3.5 py-2.5"
+            className="card-enter border-l border-border pl-3.5"
             style={{ animationDelay: `${i * 60}ms` }}
           >
             <p className="eyebrow">{s.label}</p>
@@ -45,7 +45,7 @@ export function WeeklyChart({ data }: { data: { day: string; solved: number }[] 
               contentStyle={{
                 background: "hsl(var(--card))",
                 border: "1px solid hsl(var(--border))",
-                borderRadius: 12,
+                borderRadius: 2,
                 fontSize: 12,
               }}
               labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
@@ -54,7 +54,7 @@ export function WeeklyChart({ data }: { data: { day: string; solved: number }[] 
             />
             <Bar
               dataKey="solved"
-              radius={[6, 6, 6, 6]}
+              radius={0}
               maxBarSize={28}
               animationDuration={700}
               animationEasing="ease-out"
@@ -63,7 +63,7 @@ export function WeeklyChart({ data }: { data: { day: string; solved: number }[] 
                 stroke: "hsl(var(--lime) / 0.45)",
                 strokeWidth: 4,
               }}
-              background={{ fill: "hsl(var(--secondary) / 0.5)", radius: 6 }}
+              background={{ fill: "hsl(var(--secondary) / 0.5)" }}
             >
               {data.map((d, i) => (
                 <Cell

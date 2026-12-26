@@ -128,7 +128,7 @@ export default async function AdminPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Recent signups</CardTitle>
+          <CardTitle>Recent signups</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">

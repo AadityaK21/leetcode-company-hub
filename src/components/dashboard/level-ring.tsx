@@ -11,17 +11,16 @@ export function LevelRing({ xp }: { xp: number }) {
   return (
     <div className="relative size-28">
       <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="8" className="stroke-secondary" />
+        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="5" className="stroke-secondary" />
         <circle
           cx="50"
           cy="50"
           r={r}
           fill="none"
-          strokeWidth="8"
-          strokeLinecap="round"
+          strokeWidth="5"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
-          className="stroke-lime transition-all duration-700"
+          className="stroke-foreground transition-all duration-700"
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">

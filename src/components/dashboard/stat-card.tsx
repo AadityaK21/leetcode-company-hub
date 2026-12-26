@@ -1,7 +1,7 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { formatNumber } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
+/** One number in the ruled strip across the dashboard. */
 export function StatCard({
   icon: Icon,
   label,
@@ -16,17 +16,15 @@ export function StatCard({
   iconClassName?: string;
 }) {
   return (
-    <Card>
-      <CardContent className="p-4 sm:p-5">
-        <div className="flex items-center justify-between">
-          <p className="eyebrow">{label}</p>
-          <Icon className={iconClassName ?? "size-4 text-muted-foreground"} />
-        </div>
-        <p className="figure mt-2 font-display text-3xl font-semibold">
-          {typeof value === "number" ? formatNumber(value) : value}
-        </p>
-        {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-      </CardContent>
-    </Card>
+    <div className="border-border p-4 [&:nth-child(-n+2)]:border-b [&:nth-child(even)]:border-l sm:p-5 lg:[&:nth-child(-n+2)]:border-b-0 lg:[&:not(:first-child)]:border-l">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium">{label}</p>
+        <Icon className={iconClassName ?? "size-4 text-muted-foreground"} />
+      </div>
+      <p className="headline figure mt-6 text-5xl sm:text-6xl">
+        {typeof value === "number" ? formatNumber(value) : value}
+      </p>
+      {hint && <p className="mono mt-2 text-xs text-muted-foreground">{hint}</p>}
+    </div>
   );
 }

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useQuestionMutations } from "@/components/questions/use-question-mutations";
+import { countLabel } from "@/lib/site";
 import type { Difficulty } from "@prisma/client";
 
 export interface RevisionItem {
@@ -65,7 +66,7 @@ export function RevisionQueue({ initial }: { initial: RevisionItem[] }) {
         title="Your queue is empty"
         description="On any problem, choose “Revise later” to schedule it. It comes back tomorrow, then at doubling intervals."
         action={
-          <Button asChild variant="lime" size="sm">
+          <Button asChild size="sm">
             <Link href="/problems">Find problems</Link>
           </Button>
         }
@@ -110,9 +111,9 @@ function Section({
   const hasChildren = React.Children.count(children) > 0;
   return (
     <section>
-      <h2 className="eyebrow mb-3">{title}</h2>
+      <h2 className="headline mb-4 text-3xl">{title}</h2>
       {hasChildren ? (
-        <div className="glass divide-y divide-border/50 rounded-2xl">{children}</div>
+        <div className="divide-y divide-border border-y border-border">{children}</div>
       ) : (
         <p className="text-sm text-muted-foreground">{empty}</p>
       )}
@@ -121,10 +122,10 @@ function Section({
 }
 
 const GRADES = [
-  { value: "forgot", label: "Forgot", title: "Back to 1 day", className: "text-rose-500" },
-  { value: "hard", label: "Hard", title: "Interval ×1.2", className: "text-amber-500" },
+  { value: "forgot", label: "Forgot", title: "Back to 1 day", className: "text-hard" },
+  { value: "hard", label: "Hard", title: "Interval ×1.2", className: "text-medium" },
   { value: "medium", label: "Good", title: "Interval ×2", className: "" },
-  { value: "easy", label: "Easy", title: "Interval ×2.5", className: "text-lime" },
+  { value: "easy", label: "Easy", title: "Interval ×2.5", className: "text-easy" },
 ] as const;
 
 function Row({
@@ -143,28 +144,29 @@ function Row({
   mastered?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 p-3.5">
+    <div className="flex flex-wrap items-center gap-3 px-1 py-3.5">
       <div className="min-w-0 flex-1">
         <Link href={`/problems/${item.slug}`} className="truncate text-sm font-medium hover:underline">
           {item.title}
         </Link>
-        <p className="figure mt-0.5 text-xs text-muted-foreground">
+        {/* "2 minutes ago" can differ between the server's clock and the visitor's. */}
+        <p className="mono mt-0.5 text-xs text-muted-foreground" suppressHydrationWarning>
           {mastered
             ? "mastered"
-            : `${due ? "was due" : "due"} ${formatDistanceToNow(new Date(item.dueAt), { addSuffix: true })} · every ${item.intervalDays}d`}
+            : `${due ? "was due" : "due"} ${formatDistanceToNow(new Date(item.dueAt), { addSuffix: true })}, every ${countLabel(item.intervalDays, "day")}`}
         </p>
       </div>
       <DifficultyBadge difficulty={item.difficulty} />
       {due && <Badge variant="lime">Due</Badge>}
       {!mastered && (
         <div className="flex flex-wrap items-center gap-1">
-          <div className="flex gap-0.5 rounded-full bg-secondary p-0.5" role="group" aria-label="How did the review go?">
+          <div className="flex rounded-md border border-border" role="group" aria-label="How did the review go?">
             {GRADES.map((g) => (
               <button
                 key={g.value}
                 onClick={() => onAct(item, "review", g.value)}
                 title={g.title}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors hover:bg-card hover:shadow-sm ${g.className}`}
+                className={`rounded-md px-3 py-2 text-[13px] font-medium transition-colors hover:bg-foreground hover:text-background ${g.className}`}
               >
                 {g.label}
               </button>

@@ -38,9 +38,9 @@ export function TopicChipFilter({
     : options.filter((t, i) => i < SHOWN || selected.includes(t.slug));
 
   return (
-    <div className="space-y-3">
+    <div className="mb-5 space-y-3">
       {open && (
-        <label className="card-enter flex h-9 max-w-xs items-center gap-2 rounded-md border border-border bg-card px-3 text-sm focus-within:border-foreground/40">
+        <label className="card-enter flex h-9 max-w-xs items-center gap-2 rounded-md border border-border px-3 text-sm focus-within:border-foreground/40">
           <Search className="size-4 text-muted-foreground" />
           <input
             autoFocus
@@ -52,7 +52,15 @@ export function TopicChipFilter({
           />
         </label>
       )}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by topic">
+      <div
+        // On a phone the row swipes sideways, so the questions stay near the top.
+        className={cn(
+          "flex gap-1.5 sm:flex-wrap",
+          open ? "flex-wrap" : "max-sm:-mx-4 max-sm:overflow-x-auto max-sm:whitespace-nowrap max-sm:px-4 max-sm:[scrollbar-width:none]"
+        )}
+        role="group"
+        aria-label="Filter by topic"
+      >
         {visible.map((t) => (
           <button
             key={t.slug}
@@ -63,7 +71,7 @@ export function TopicChipFilter({
               "rounded-md border px-2.5 py-1 text-[13px] font-medium transition-colors duration-200",
               selected.includes(t.slug)
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+                : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
             )}
           >
             {t.name}

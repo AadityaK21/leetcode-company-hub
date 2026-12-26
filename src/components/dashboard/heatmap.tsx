@@ -57,7 +57,7 @@ export function Heatmap({ counts }: { counts: Record<string, number> }) {
                     day: "numeric",
                     timeZone: "UTC",
                   })}`}
-                  className={cn("aspect-square w-full rounded-[3px]", level(day.count))}
+                  className={cn("aspect-square w-full rounded-[1px]", level(day.count))}
                 />
               ))}
             </div>
@@ -66,11 +66,11 @@ export function Heatmap({ counts }: { counts: Record<string, number> }) {
       </div>
       <div className="figure mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
         Less
-        <span className="size-[11px] rounded-[3px] bg-secondary" />
-        <span className="size-[11px] rounded-[3px] bg-lime/30" />
-        <span className="size-[11px] rounded-[3px] bg-lime/55" />
-        <span className="size-[11px] rounded-[3px] bg-lime/80" />
-        <span className="size-[11px] rounded-[3px] bg-lime" />
+        <span className="size-[11px] rounded-[1px] bg-secondary" />
+        <span className="size-[11px] rounded-[1px] bg-lime/30" />
+        <span className="size-[11px] rounded-[1px] bg-lime/55" />
+        <span className="size-[11px] rounded-[1px] bg-lime/80" />
+        <span className="size-[11px] rounded-[1px] bg-lime" />
         More
       </div>
     </div>

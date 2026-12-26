@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { Difficulty } from "@prisma/client";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { CompanyPicker } from "@/components/shared/company-picker";
+import { PageTitle } from "@/components/shared/page-header";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { useQuestionMutations } from "@/components/questions/use-question-mutations";
 import { Button } from "@/components/ui/button";
@@ -119,10 +120,10 @@ export function PlanView({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4 pt-2 lg:pt-6">
         <CompanyLogo slug={company.slug} name={company.name} size={60} className="rounded-xl border border-border" />
         <div className="min-w-60 flex-1">
-          <h1 className="headline text-4xl sm:text-5xl">{company.name} interview plan</h1>
+          <PageTitle className="text-[clamp(2.4rem,4.6vw,4rem)]">{company.name} interview plan</PageTitle>
           <p className="mt-2.5 text-muted-foreground">
             {countLabel(questions.length, "question")} over {countLabel(days - revising, "day")}
             {revising > 0 && `, then ${countLabel(revising, "day")} to revise`}. Interview on{" "}
@@ -146,7 +147,7 @@ export function PlanView({
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-5 lg:grid-cols-[1.4fr_1fr_auto_auto]">
+      <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-foreground py-5 lg:grid-cols-[1.4fr_1fr_auto_auto]">
         <div className="col-span-2 sm:col-span-1">
           <p className="eyebrow mb-1.5">Company</p>
           <CompanyPicker
@@ -168,12 +169,12 @@ export function PlanView({
               const length = isDate(next) ? daysBetween(start, next) : 0;
               if (length >= PLAN_LIMITS.days.min && length <= PLAN_LIMITS.days.max) change({ date: next });
             }}
-            className="figure h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-medium outline-none transition-colors focus:border-foreground/50"
+            className="figure h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-medium outline-none transition-colors focus:border-foreground/50"
           />
         </label>
         <div>
           <p className="eyebrow mb-1.5">Questions a day</p>
-          <div className="flex h-10 w-fit items-center rounded-lg border border-input bg-card">
+          <div className="flex h-10 w-fit items-center rounded-md border border-input">
             <StepButton label="Fewer a day" disabled={perDay <= PLAN_LIMITS.perDay.min} onClick={() => change({ perDay: perDay - 1 })}>
               <Minus className="size-4" />
             </StepButton>
@@ -193,7 +194,7 @@ export function PlanView({
 
       <div className={cn("transition-opacity duration-200", pending && "opacity-50")} aria-busy={pending}>
         <div className="mt-6 max-w-xl">
-          <div className="figure mb-2 flex justify-between text-sm">
+          <div className="mono mb-2 flex justify-between text-sm">
             <span className="font-medium">
               {doneCount} of {questions.length} solved
             </span>
@@ -222,7 +223,7 @@ export function PlanView({
                 )}
               >
                 <div className="flex items-baseline gap-3 sm:block">
-                  <p className={cn("font-semibold", isToday && "text-lime")}>{isToday ? "Today" : `Day ${i + 1}`}</p>
+                  <p className={cn("font-semibold", isToday && "w-fit bg-foreground px-1.5 text-background")}>{isToday ? "Today" : `Day ${i + 1}`}</p>
                   <p className="text-sm text-muted-foreground">
                     {formatDate(day.date, { weekday: "short", month: "short", day: "numeric" })}
                   </p>
@@ -235,7 +236,7 @@ export function PlanView({
                     <RotateCcw className="size-4" /> Go back over what was hard
                   </Link>
                 ) : (
-                  <ul className="space-y-1">
+                  <ul>
                     {day.questions.map((q) => (
                       <QuestionLine key={q.id} question={q} solved={solved.has(q.id)} onToggle={() => toggle(q)} />
                     ))}
@@ -278,14 +279,14 @@ function QuestionLine({
   onToggle: () => void;
 }) {
   return (
-    <li className="flex items-center gap-3">
+    <li className="flip -mx-2 flex items-center gap-3 rounded-sm px-2 py-1">
       <button
         onClick={onToggle}
         aria-label={`${solved ? "Mark as not solved" : "Mark as solved"}: ${q.title}`}
         aria-pressed={solved}
         className={cn(
-          "relative grid size-5 shrink-0 place-items-center rounded border transition-[background-color,border-color,transform] duration-200 before:absolute before:-inset-2.5 before:content-[''] active:scale-90",
-          solved ? "border-lime bg-lime text-lime-foreground" : "border-foreground/25 hover:border-foreground/60"
+          "relative grid size-5 shrink-0 place-items-center rounded-sm border transition-[background-color,border-color,transform] duration-200 before:absolute before:-inset-2.5 before:content-[''] active:scale-90",
+          solved ? "border-lime bg-lime text-lime-foreground" : "border-foreground/30 hover:border-foreground"
         )}
       >
         {solved && <Check className="size-3.5 animate-check-pop motion-reduce:animate-none" strokeWidth={3} />}
@@ -294,13 +295,13 @@ function QuestionLine({
         href={`/problems/${q.slug}`}
         prefetch={false}
         className={cn(
-          "min-w-0 flex-1 truncate py-1 font-medium transition-colors hover:underline",
+          "min-w-0 flex-1 truncate py-1 font-medium",
           solved && "text-muted-foreground"
         )}
       >
         {q.title}
       </Link>
-      {q.isPremium && <Lock className="size-3.5 shrink-0 text-amber-500" aria-label="LeetCode Premium" />}
+      {q.isPremium && <Lock className="size-3.5 shrink-0 text-medium" aria-label="LeetCode Premium" />}
       <DifficultyBadge difficulty={q.difficulty} />
     </li>
   );

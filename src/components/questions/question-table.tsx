@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -152,7 +153,7 @@ export function QuestionTable({
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       {/* Topic chips — toggling refilters in place, keeping the other filters */}
       {topicOptions && topicOptions.length > 0 && (
         <TopicChipFilter
@@ -163,20 +164,21 @@ export function QuestionTable({
       )}
 
       {/* Sticky filter bar */}
-      <div className="glass-strong sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl p-2">
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-2 border-b border-foreground bg-background py-2.5">
         <Input
           value={q}
           onChange={(e) => resetPage(setQ)(e.target.value)}
-          placeholder="Filter by name…"
+          placeholder="Search by name"
           aria-label="Filter questions by name"
-          className="h-9 w-full border-none bg-transparent shadow-none sm:w-52"
+          className="h-9 w-full border-none bg-transparent px-0 text-base shadow-none sm:w-52 sm:flex-1"
         />
-        <FilterPills
+        <Segmented
+          label="Difficulty"
           value={difficulty}
           onChange={resetPage(setDifficulty)}
           options={DIFFICULTIES.map((d) => ({
             value: d,
-            label: d === "" ? "Any level" : d[0] + d.slice(1).toLowerCase(),
+            label: d === "" ? "All" : d[0] + d.slice(1).toLowerCase(),
           }))}
         />
         <FilterSelect value={status} onChange={resetPage(setStatus)} options={STATUSES} label="Status" />
@@ -184,20 +186,21 @@ export function QuestionTable({
           <FilterSelect value={recency} onChange={resetPage(setRecency)} options={RECENCY} label="Asked in" />
         )}
         {data && (
-          <span className="figure ml-auto pr-2 text-xs text-muted-foreground">
+          <span className="mono ml-auto text-[13px] text-muted-foreground">
             {data.total.toLocaleString("en-US")} {data.total === 1 ? "question" : "questions"}
           </span>
         )}
       </div>
 
       {/* Table */}
-      <div className="glass overflow-x-auto rounded-2xl">
+      <div className="overflow-x-auto">
         <table className="w-full text-sm md:min-w-[720px]">
           <thead>
-            <tr className="border-b border-border/70 text-left">
-              <Th className="w-10">
+            <tr className="border-b border-border text-left">
+              <Th className="w-10 pl-2 sm:pl-3">
                 <span className="sr-only">Solved</span>
               </Th>
+              <Th className="hidden w-14 md:table-cell">No.</Th>
               <Th sortable onSort={() => toggleSort("title")} active={sort === "title"}>
                 Question
               </Th>
@@ -221,10 +224,11 @@ export function QuestionTable({
           <tbody>
             {isLoading &&
               Array.from({ length: 8 }).map((_, i) => (
-                <tr key={i} className="border-b border-border/40 last:border-0">
-                  <td className="p-3"><Skeleton className="size-5 rounded-md" /></td>
+                <tr key={i} className="border-b border-border">
+                  <td className="p-3"><Skeleton className="size-5 rounded-sm" /></td>
+                  <td className="hidden p-3 md:table-cell"><Skeleton className="h-4 w-6" /></td>
                   <td className="p-3"><Skeleton className="h-4 w-full max-w-56" /></td>
-                  <td className="p-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
+                  <td className="p-3"><Skeleton className="h-4 w-14" /></td>
                   {company && <td className="hidden p-3 md:table-cell"><Skeleton className="h-4 w-20" /></td>}
                   <td className="hidden p-3 md:table-cell"><Skeleton className="h-4 w-12" /></td>
                   {hasTopics && <td className="hidden p-3 lg:table-cell"><Skeleton className="h-4 w-32" /></td>}
@@ -233,8 +237,15 @@ export function QuestionTable({
               ))}
 
             {!isLoading &&
-              data?.rows.map((row) => (
-                <Row key={row.id} row={row} showFrequency={!!company} showTopics={hasTopics} />
+              data?.rows.map((row, i) => (
+                <Row
+                  key={row.id}
+                  row={row}
+                  index={i}
+                  number={(data.page - 1) * data.pageSize + i + 1}
+                  showFrequency={!!company}
+                  showTopics={hasTopics}
+                />
               ))}
           </tbody>
         </table>
@@ -260,8 +271,8 @@ export function QuestionTable({
 
       {/* Pagination */}
       {data && data.pageCount > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="figure text-xs text-muted-foreground">
+        <div className="flex items-center justify-between pt-6">
+          <p className="mono text-[13px] text-muted-foreground">
             Page {data.page} of {data.pageCount}
           </p>
           <div className="flex gap-2">
@@ -300,7 +311,7 @@ function Th({
   onSort?: () => void;
 }) {
   return (
-    <th className={cn("eyebrow p-3 font-normal", className)}>
+    <th className={cn("eyebrow px-3 py-2.5 font-normal", className)}>
       {sortable ? (
         <button
           onClick={onSort}
@@ -321,10 +332,15 @@ function Th({
 
 function Row({
   row,
+  index,
+  number,
   showFrequency,
   showTopics,
 }: {
   row: QuestionRow;
+  /** Place on this page, for the entrance, and in the whole list. */
+  index: number;
+  number: number;
   showFrequency: boolean;
   showTopics: boolean;
 }) {
@@ -332,8 +348,11 @@ function Row({
   const solved = row.user?.status === "SOLVED" || row.user?.status === "MASTERED";
 
   return (
-    <tr className="group border-b border-border/40 transition-colors last:border-0 hover:bg-accent/50">
-      <td className="p-3">
+    <tr
+      className="flip card-enter border-b border-border motion-reduce:animate-none"
+      style={{ animationDelay: `${Math.min(index, 16) * 22}ms` }}
+    >
+      <td className="w-10 py-3.5 pl-2 pr-3 sm:pl-3">
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -343,27 +362,29 @@ function Row({
                 setStatus.mutate({ questionId: row.id, status: solved ? "TODO" : "SOLVED" })
               }
               className={cn(
-                "relative flex size-5 items-center justify-center rounded border transition-[background-color,border-color,transform] duration-200 before:absolute before:-inset-3 before:content-[''] active:scale-90",
+                "relative flex size-5 items-center justify-center rounded-sm border transition-[background-color,border-color,transform] duration-200 before:absolute before:-inset-3 before:content-[''] active:scale-90",
                 solved
                   ? "border-lime bg-lime text-lime-foreground"
-                  : "border-border hover:border-foreground/40"
+                  : "border-foreground/30 hover:border-foreground"
               )}
             >
               {solved && <Check className="size-3.5 animate-check-pop motion-reduce:animate-none" strokeWidth={3} />}
             </button>
           </TooltipTrigger>
-          <TooltipContent>{solved ? "Solved — click to undo" : "Mark solved"}</TooltipContent>
+          <TooltipContent>{solved ? "Solved. Click to undo." : "Mark solved"}</TooltipContent>
         </Tooltip>
       </td>
 
-      <td className="p-3 md:max-w-[320px]">
+      <td className="mono hidden p-3 text-[13px] text-muted-foreground md:table-cell">{String(number).padStart(3, "0")}</td>
+
+      <td className="p-3 md:max-w-[360px]">
         <div className="flex items-center gap-2">
           <a
             href={row.leetcodeUrl}
             target="_blank"
             rel="noreferrer"
             className={cn(
-              "line-clamp-2 font-medium transition-colors hover:underline md:line-clamp-1",
+              "line-clamp-2 text-base font-medium tracking-tight underline-offset-4 hover:underline md:line-clamp-1",
               solved && "text-muted-foreground"
             )}
           >
@@ -372,7 +393,7 @@ function Row({
           {row.isPremium && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Lock className="size-3.5 shrink-0 text-amber-500" aria-label="LeetCode Premium" />
+                <Lock className="size-3.5 shrink-0 text-medium" aria-label="LeetCode Premium" />
               </TooltipTrigger>
               <TooltipContent>LeetCode Premium</TooltipContent>
             </Tooltip>
@@ -383,12 +404,12 @@ function Row({
               <TooltipTrigger asChild>
                 <ShieldCheck className="size-3.5 shrink-0 text-lime" aria-label="Verified via LeetCode" />
               </TooltipTrigger>
-              <TooltipContent>Verified — synced from LeetCode</TooltipContent>
+              <TooltipContent>Verified: synced from LeetCode</TooltipContent>
             </Tooltip>
           )}
           {row.user?.status === "MASTERED" && <Badge variant="lime">Mastered</Badge>}
         </div>
-        <p className="figure mt-0.5 text-xs text-muted-foreground">
+        <p className="mono mt-0.5 text-xs text-muted-foreground">
           <Link href={`/problems/${row.slug}`} prefetch={false} className="hover:text-foreground hover:underline">
             asked by {row.companiesCount} {row.companiesCount === 1 ? "company" : "companies"}
           </Link>
@@ -401,14 +422,14 @@ function Row({
         <td className="hidden p-3 md:table-cell"><FrequencyMeter value={row.frequency ?? 0} /></td>
       )}
 
-      <td className="figure hidden p-3 text-muted-foreground md:table-cell">
+      <td className="mono hidden p-3 text-[13px] text-muted-foreground md:table-cell">
         {row.acceptance != null ? `${row.acceptance.toFixed(1)}%` : "—"}
       </td>
 
       {showTopics && (
         <td className="hidden max-w-[200px] p-3 lg:table-cell">
           <span className="line-clamp-1 text-xs text-muted-foreground">
-            {row.topics.slice(0, 3).join(" · ") || "—"}
+            {row.topics.slice(0, 3).join(", ") || "—"}
           </span>
         </td>
       )}
@@ -480,34 +501,6 @@ function Row({
   );
 }
 
-function FilterPills({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: readonly { value: string; label: string }[];
-}) {
-  return (
-    <div className="flex gap-1 rounded-lg bg-secondary p-1" role="group" aria-label="Difficulty filter">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          aria-pressed={value === o.value}
-          className={cn(
-            "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
-            value === o.value ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function FilterSelect({
   value,
   onChange,
@@ -523,7 +516,7 @@ function FilterSelect({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant={value ? "default" : "outline"} size="sm" className="h-9">
           {value ? current.label : label}
         </Button>
       </DropdownMenuTrigger>

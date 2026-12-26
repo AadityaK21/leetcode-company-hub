@@ -184,7 +184,7 @@ export function CodeWorkspace({ slug, signedIn }: { slug: string; signedIn: bool
           >
             {fullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </Button>
-          <Button variant="lime" size="sm" className="h-8" onClick={run} disabled={running}>
+          <Button size="sm" className="h-8" onClick={run} disabled={running}>
             {running ? <Loader2 className="animate-spin" /> : <Play />} Run
           </Button>
         </div>
@@ -202,7 +202,15 @@ export function CodeWorkspace({ slug, signedIn }: { slug: string; signedIn: bool
           language={current.monaco}
           value={code}
           onChange={(v) => setCode(v ?? "")}
-          theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
+          theme={resolvedTheme === "dark" ? "black" : "light"}
+          beforeMount={(monaco) =>
+            monaco.editor.defineTheme("black", {
+              base: "vs-dark",
+              inherit: true,
+              rules: [],
+              colors: { "editor.background": "#000000", "editor.lineHighlightBorder": "#1f1f1f" },
+            })
+          }
           options={{
             fontSize,
             fontFamily: "var(--font-mono), ui-monospace, monospace",
@@ -239,22 +247,22 @@ export function CodeWorkspace({ slug, signedIn }: { slug: string; signedIn: bool
             )}
           </p>
           <div
-            className="min-h-20 overflow-auto rounded-xl bg-secondary/50 p-2.5 font-mono text-xs scrollbar-thin"
+            className="min-h-20 overflow-auto rounded-md bg-secondary/50 p-2.5 font-mono text-xs scrollbar-thin"
             aria-live="polite"
           >
             {running && <span className="text-muted-foreground">Running…</span>}
-            {error && <span className="text-rose-500">{error}</span>}
+            {error && <span className="text-hard">{error}</span>}
             {!running && !error && !result && (
               <span className="text-muted-foreground">Output appears here.</span>
             )}
             {result && (
               <>
                 {compileFailed && (
-                  <pre className="whitespace-pre-wrap text-rose-500">{result.compile!.stderr}</pre>
+                  <pre className="whitespace-pre-wrap text-hard">{result.compile!.stderr}</pre>
                 )}
                 {result.run.stdout && <pre className="whitespace-pre-wrap">{result.run.stdout}</pre>}
                 {result.run.stderr && (
-                  <pre className="whitespace-pre-wrap text-rose-500">{result.run.stderr}</pre>
+                  <pre className="whitespace-pre-wrap text-hard">{result.run.stderr}</pre>
                 )}
                 {!compileFailed && !result.run.stdout && !result.run.stderr && (
                   <span className="text-muted-foreground">(no output)</span>

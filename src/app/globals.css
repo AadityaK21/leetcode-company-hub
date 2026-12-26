@@ -3,57 +3,82 @@
 @tailwind utilities;
 
 /*
-  Colours come from the three photographs: forest shade for dark surfaces,
-  lake green for the one signal colour, warm paper for the light theme.
+  Black and white, nothing in between has a tint. Colour is kept for meaning:
+  the accent marks what you've done, and three hues mark difficulty.
+  "flip" is the opposite theme's ink and paper, for the row under the pointer.
 */
 @layer base {
   :root {
-    --background: 44 33% 95%;
-    --foreground: 160 24% 10%;
-    --card: 45 45% 98.5%;
-    --card-foreground: 160 24% 10%;
-    --popover: 45 45% 99%;
-    --popover-foreground: 160 24% 10%;
-    --primary: 158 38% 17%;
-    --primary-foreground: 44 33% 96%;
-    --secondary: 44 22% 90%;
-    --secondary-foreground: 160 24% 12%;
-    --muted: 44 22% 90%;
-    --muted-foreground: 160 8% 37%;
-    --accent: 44 24% 89%;
-    --accent-foreground: 160 24% 12%;
-    --lime: 156 64% 34%;
-    --lime-foreground: 44 40% 98%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 4%;
+    --card: 0 0% 98.5%;
+    --card-foreground: 0 0% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 4%;
+    --primary: 0 0% 4%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 8%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 38%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 8%;
+    --lime: 156 70% 32%;
+    --lime-foreground: 0 0% 100%;
     --destructive: 0 68% 47%;
     --destructive-foreground: 0 0% 100%;
-    --border: 44 16% 83%;
-    --input: 44 16% 80%;
-    --ring: 160 12% 42%;
-    --radius: 0.625rem;
+    --border: 0 0% 87%;
+    --input: 0 0% 80%;
+    --ring: 0 0% 30%;
+    --radius: 3px;
+    --easy: 163 94% 24%;
+    --medium: 26 90% 35%;
+    --hard: 345 83% 41%;
+
+    --flip-background: 0 0% 0%;
+    --flip-foreground: 0 0% 100%;
+    --flip-muted: 0 0% 68%;
+    --flip-line: 0 0% 30%;
+    --flip-fill: 0 0% 18%;
+    --flip-easy: 158 64% 52%;
+    --flip-medium: 43 96% 56%;
+    --flip-hard: 351 95% 71%;
   }
 
   .dark {
-    --background: 165 12% 5.5%;
-    --foreground: 45 22% 93%;
-    --card: 165 10% 8.5%;
-    --card-foreground: 45 22% 93%;
-    --popover: 165 10% 9.5%;
-    --popover-foreground: 45 22% 93%;
-    --primary: 45 22% 93%;
-    --primary-foreground: 165 16% 8%;
-    --secondary: 165 8% 14%;
-    --secondary-foreground: 45 22% 93%;
-    --muted: 165 8% 14%;
-    --muted-foreground: 160 6% 63%;
-    --accent: 165 9% 13.5%;
-    --accent-foreground: 45 22% 95%;
-    --lime: 155 52% 53%;
-    --lime-foreground: 165 40% 7%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 3.5%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 5%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 0 0% 96%;
+    --primary-foreground: 0 0% 2%;
+    --secondary: 0 0% 11%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 11%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 0 0% 11%;
+    --accent-foreground: 0 0% 98%;
+    --lime: 152 60% 50%;
+    --lime-foreground: 0 0% 0%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 165 8% 16%;
-    --input: 165 8% 20%;
-    --ring: 160 10% 55%;
+    --border: 0 0% 15%;
+    --input: 0 0% 21%;
+    --ring: 0 0% 65%;
+    --easy: 158 64% 52%;
+    --medium: 43 96% 56%;
+    --hard: 351 95% 71%;
+
+    --flip-background: 0 0% 96%;
+    --flip-foreground: 0 0% 2%;
+    --flip-muted: 0 0% 34%;
+    --flip-line: 0 0% 72%;
+    --flip-fill: 0 0% 84%;
+    --flip-easy: 163 94% 24%;
+    --flip-medium: 26 90% 35%;
+    --flip-hard: 345 83% 41%;
   }
 
   * {
@@ -65,7 +90,8 @@
   }
 
   ::selection {
-    background: hsl(var(--lime) / 0.35);
+    color: hsl(var(--background));
+    background: hsl(var(--foreground));
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -83,11 +109,11 @@
 @layer components {
   /* Solid surfaces (was frosted glass — backdrop-blur caused scroll jank) */
   .glass {
-    @apply border border-border/70 bg-card;
+    @apply border border-border bg-background;
   }
 
   .glass-strong {
-    @apply border border-border/70 bg-card shadow-[0_8px_40px_-12px_rgb(0_0_0/0.12)] dark:shadow-[0_8px_40px_-12px_rgb(0_0_0/0.5)];
+    @apply border border-border bg-card shadow-[0_8px_40px_-12px_rgb(0_0_0/0.12)] dark:shadow-[0_8px_40px_-12px_rgb(0_0_0/0.5)];
   }
 
   /* Lightweight CSS entrance for grid cards */
@@ -95,7 +121,7 @@
     animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .page-enter {
-    animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: fade-in 0.35s ease-out both;
   }
   @keyframes rise-in {
     from {
@@ -143,10 +169,62 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Small labels: the narrow end of the same typeface */
+  /* Data and small labels are typed, not set: every character the same width */
+  .mono {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
   .eyebrow {
-    @apply text-xs font-semibold text-muted-foreground;
-    font-stretch: 84%;
+    @apply mono text-xs text-muted-foreground;
+  }
+
+  /*
+    A list row that turns to solid ink under the pointer. It redefines the colours
+    for everything inside it, so nothing in a row needs its own hover style. It
+    snaps on and fades off, which leaves a short trail as you run down a list.
+  */
+  .flip {
+    transition: background-color 0.28s ease-out;
+  }
+  @media (hover: hover) {
+    .flip:hover {
+      --background: var(--flip-background);
+      --foreground: var(--flip-foreground);
+      --muted-foreground: var(--flip-muted);
+      --border: var(--flip-line);
+      --secondary: var(--flip-fill);
+      --accent: var(--flip-fill);
+      --accent-foreground: var(--flip-foreground);
+      --easy: var(--flip-easy);
+      --medium: var(--flip-medium);
+      --hard: var(--flip-hard);
+      background-color: hsl(var(--background));
+      color: hsl(var(--foreground));
+      transition-duration: 0s;
+    }
+  }
+
+  /* The dots between a name and its number */
+  .leader {
+    flex: 1 1 1.5rem;
+    min-width: 1rem;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 7px);
+    opacity: 0.28;
+  }
+
+  /* A line of a receipt, printed left to right a few characters at a time */
+  .print {
+    animation: print 0.55s steps(22) both;
+  }
+  @keyframes print {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
   }
 
   .headline {
@@ -161,10 +239,10 @@
   }
   .range::-webkit-slider-runnable-track {
     height: 2px;
-    background: linear-gradient(90deg, hsl(var(--lime)) var(--fill), hsl(var(--border)) var(--fill));
+    background: linear-gradient(90deg, hsl(var(--foreground)) var(--fill), hsl(var(--border)) var(--fill));
   }
   .range::-webkit-slider-thumb {
-    @apply -mt-[9px] size-5 appearance-none rounded-full border-2 border-solid border-lime bg-background transition-transform duration-200;
+    @apply -mt-[9px] size-5 appearance-none rounded-sm border-2 border-solid border-foreground bg-background transition-transform duration-200;
   }
   .range:active::-webkit-slider-thumb {
     transform: scale(1.25);
@@ -175,10 +253,10 @@
   }
   .range::-moz-range-progress {
     height: 2px;
-    background: hsl(var(--lime));
+    background: hsl(var(--foreground));
   }
   .range::-moz-range-thumb {
-    @apply box-border size-5 rounded-full border-2 border-solid border-lime bg-background;
+    @apply box-border size-5 rounded-sm border-2 border-solid border-foreground bg-background;
   }
 
   /* A label in a box with its arrow in a circle beside it */
@@ -186,13 +264,17 @@
     @apply inline-flex items-center text-sm font-semibold;
   }
   .arrow-link > :first-child {
-    @apply flex h-12 items-center border border-current px-6 transition-colors duration-300;
+    @apply flex h-12 items-center rounded-md border border-current px-6 transition-colors duration-300;
   }
   .arrow-link > :last-child {
-    @apply -ml-px grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-current transition-transform duration-500 ease-out;
+    @apply ml-1 grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border border-current transition-transform duration-500 ease-out;
   }
   .arrow-link svg {
     @apply size-4 transition-transform duration-500 ease-out;
+  }
+  /* Filled in, for on top of a photo */
+  .arrow-link.arrow-link-solid > * {
+    @apply border-white bg-white text-black;
   }
   .arrow-link:hover > :last-child {
     transform: translateX(6px);
@@ -275,10 +357,10 @@
 }
 @keyframes drift {
   from {
-    transform: scale(1.18) translateY(-6%);
+    transform: scale(1.1) translateY(-4%);
   }
   to {
-    transform: scale(1.18) translateY(6%);
+    transform: scale(1.1) translateY(4%);
   }
 }
 @keyframes hero-photo {
@@ -330,6 +412,20 @@
     background: hsl(var(--border));
     border-radius: 999px;
   }
+}
+
+/*
+  Changing theme: the dark page is a disc that grows out of the button you
+  pressed, and shrinks back into it on the way to light. The disc itself is
+  drawn in use-theme-switch.ts.
+*/
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+[data-theme-to="light"]::view-transition-old(root) {
+  z-index: 1;
 }
 
 /* ——— polish ——— */

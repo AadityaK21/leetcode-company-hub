@@ -95,7 +95,7 @@ export function NoteEditor({ questionId, signedIn }: { questionId: string; signe
           <div className="flex items-center gap-2">
             <span
               className={cn(
-                "figure text-xs text-muted-foreground transition-opacity",
+                "mono text-xs text-muted-foreground transition-opacity",
                 saveState === "idle" && "opacity-0"
               )}
               aria-live="polite"
@@ -145,7 +145,7 @@ export function NoteEditor({ questionId, signedIn }: { questionId: string; signe
                 {v.content || "(empty)"}
               </p>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="figure text-xs text-muted-foreground">
+                <span className="mono text-xs text-muted-foreground">
                   {formatDistanceToNow(new Date(v.createdAt), { addSuffix: true })}
                 </span>
                 <Button variant="ghost" size="sm" onClick={() => setContent(v.content)}>

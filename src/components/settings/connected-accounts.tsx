@@ -126,7 +126,7 @@ export function ConnectedAccounts({
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button variant="lime" size="sm" onClick={() => sync()} disabled={busy !== null}>
+                <Button size="sm" onClick={() => sync()} disabled={busy !== null}>
                   {busy === "sync" ? <Loader2 className="animate-spin" /> : <RefreshCcw />} Sync now
                 </Button>
                 <Button variant="ghost" size="sm" onClick={disconnect} disabled={busy !== null}>
@@ -135,7 +135,7 @@ export function ConnectedAccounts({
               </div>
             </div>
             {lastError && (
-              <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">
+              <p className="rounded-xl bg-hard/10 px-3 py-2 text-xs text-hard">
                 Last sync failed: {lastError}
               </p>
             )}
@@ -175,7 +175,7 @@ export function ConnectedAccounts({
               <li>Come back and click Verify. You can remove the code afterwards.</li>
             </ol>
             <div className="flex gap-2">
-              <Button variant="lime" size="sm" onClick={verify} disabled={busy !== null}>
+              <Button size="sm" onClick={verify} disabled={busy !== null}>
                 {busy === "verify" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Verify
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setPending(null)} disabled={busy !== null}>
@@ -183,7 +183,7 @@ export function ConnectedAccounts({
               </Button>
             </div>
             {lastError && (
-              <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">
+              <p className="rounded-xl bg-hard/10 px-3 py-2 text-xs text-hard">
                 {lastError}
               </p>
             )}

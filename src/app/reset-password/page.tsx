@@ -89,7 +89,7 @@ function ResetPasswordForm() {
                 onChange={(e) => setConfirm(e.target.value)}
               />
               {confirm.length > 0 && password !== confirm && (
-                <p className="text-xs text-rose-500">Passwords don&apos;t match</p>
+                <p className="text-xs text-hard">Passwords don&apos;t match</p>
               )}
             </div>
             <Button type="submit" className="w-full" disabled={busy || !password || !confirm}>

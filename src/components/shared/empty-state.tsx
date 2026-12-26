@@ -15,12 +15,10 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("glass flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center", className)}>
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary">
-        <Icon className="size-5 text-muted-foreground" />
-      </div>
-      <p className="font-display font-semibold">{title}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
+    <div className={cn("flex flex-col items-start gap-3 border-y border-border py-14", className)}>
+      <Icon className="size-6 text-muted-foreground" />
+      <p className="headline text-3xl">{title}</p>
+      <p className="max-w-md text-muted-foreground">{description}</p>
       {action}
     </div>
   );

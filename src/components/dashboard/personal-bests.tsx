@@ -33,16 +33,16 @@ export function PersonalBests({ bests }: { bests: Bests }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-lg">Personal bests</CardTitle>
+        <CardTitle>Personal bests</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {rows.map((r) => (
           <div key={r.label} className="flex items-center gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary">
               <r.icon className="size-4 text-muted-foreground" />
             </span>
             <span className="flex-1 text-sm text-muted-foreground">{r.label}</span>
-            <span className="figure text-sm font-semibold">
+            <span className="mono text-sm font-semibold">
               {r.value}
               {r.hint && <span className="ml-1 font-normal text-muted-foreground">· {r.hint}</span>}
             </span>
@@ -50,8 +50,8 @@ export function PersonalBests({ bests }: { bests: Bests }) {
         ))}
 
         {bests.coachNote && (
-          <div className="flex gap-2.5 rounded-xl bg-lime/10 p-3">
-            <Lightbulb className="mt-0.5 size-4 shrink-0 text-lime" />
+          <div className="flex gap-2.5 rounded-md border border-border p-3">
+            <Lightbulb className="mt-0.5 size-4 shrink-0" />
             <p className="text-xs leading-relaxed">{bests.coachNote}</p>
           </div>
         )}

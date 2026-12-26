@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { FrequencyMeter } from "@/components/shared/frequency-meter";
 import { CompanyLogo } from "@/components/shared/company-logo";
-import { Card, CardContent } from "@/components/ui/card";
+import { Receipt } from "@/components/shared/receipt";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 
@@ -123,31 +123,22 @@ export default async function ComparePage({
       ) : (
         <>
           {/* Overlap stats */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {companies.map((co) => (
-              <Card key={co.slug}>
-                <CardContent className="flex items-center gap-3 p-5">
-                  <CompanyLogo slug={co.slug} name={co.name} size={36} />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{co.name}</p>
-                    <p className="figure text-xs text-muted-foreground">
-                      {co.totalQuestions.toLocaleString("en-US")} questions
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            <Card className="border-lime/50 bg-lime/10">
-              <CardContent className="p-5">
-                <p className="eyebrow">In common</p>
-                <p className="figure mt-1 font-display text-3xl font-semibold">
-                  {commonTotal.toLocaleString("en-US")}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {overlapPct}% of the smallest list overlaps
-                </p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 items-end gap-x-16 gap-y-8 border-y border-foreground py-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div>
+              <p className="headline figure text-[clamp(4rem,10vw,8rem)]">{commonTotal.toLocaleString("en-US")}</p>
+              <p className="mt-3 text-lg text-muted-foreground">
+                {commonTotal === 1 ? "question" : "questions"} in common, {overlapPct}% of the shortest list
+              </p>
+            </div>
+            <Receipt
+              facts={companies.map((co) => [
+                co.name,
+                <span key={co.slug} className="flex items-center gap-2.5">
+                  {co.totalQuestions.toLocaleString("en-US")}
+                  <CompanyLogo slug={co.slug} name={co.name} size={18} />
+                </span>,
+              ])}
+            />
           </div>
 
           {/* Common questions */}
@@ -158,10 +149,10 @@ export default async function ComparePage({
               description="These companies don't share any tracked questions. Try a different combination."
             />
           ) : (
-            <div className="glass overflow-x-auto rounded-2xl">
+            <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
-                  <tr className="border-b border-border/70 text-left">
+                  <tr className="border-b border-border text-left">
                     <th className="eyebrow p-3 font-normal">Question</th>
                     <th className="eyebrow p-3 font-normal">Level</th>
                     {companies.map((co) => (
@@ -178,13 +169,13 @@ export default async function ComparePage({
                   {common.map((q) => (
                     <tr
                       key={q.slug}
-                      className="border-b border-border/40 transition-colors last:border-0 hover:bg-accent/50"
+                      className="flip border-b border-border"
                     >
                       <td className="max-w-[300px] p-3">
                         <span className="flex items-center gap-2">
                           <Link
                             href={`/problems/${q.slug}`}
-                            className="truncate font-medium hover:underline"
+                            className="truncate text-base font-medium tracking-tight underline-offset-4 hover:underline"
                           >
                             {q.title}
                           </Link>
@@ -192,7 +183,7 @@ export default async function ComparePage({
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Lock
-                                  className="size-3.5 shrink-0 text-amber-500"
+                                  className="size-3.5 shrink-0 text-medium"
                                   aria-label="LeetCode Premium"
                                 />
                               </TooltipTrigger>
@@ -214,7 +205,7 @@ export default async function ComparePage({
                 </tbody>
               </table>
               {commonTotal > MAX_ROWS && (
-                <p className="figure border-t border-border/40 p-3 text-center text-xs text-muted-foreground">
+                <p className="mono p-4 text-center text-xs text-muted-foreground">
                   Showing the top {MAX_ROWS} of {commonTotal} shared questions, ranked by combined
                   frequency.
                 </p>

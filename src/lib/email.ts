@@ -55,10 +55,10 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
       subject: "Reset your password — CompanyHub",
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px">
-          <h2 style="color:#1d4d31">Reset your password</h2>
+          <h2 style="color:#0a0a0a">Reset your password</h2>
           <p>We received a request to reset your CompanyHub password. Click the button below to choose a new one.</p>
           <p style="margin:28px 0">
-            <a href="${url}" style="background:#1d4d31;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
+            <a href="${url}" style="background:#0a0a0a;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
               Choose new password
             </a>
           </p>
@@ -91,10 +91,10 @@ export async function sendVerificationEmail(email: string, token: string): Promi
       subject: "Verify your email — CompanyHub",
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px">
-          <h2 style="color:#1d4d31">Verify your email</h2>
+          <h2 style="color:#0a0a0a">Verify your email</h2>
           <p>Welcome to CompanyHub! Click the button below to verify your email address and activate your account.</p>
           <p style="margin:28px 0">
-            <a href="${url}" style="background:#1d4d31;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
+            <a href="${url}" style="background:#0a0a0a;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
               Verify email
             </a>
           </p>
@@ -132,10 +132,10 @@ export async function sendDuplicateRegistrationEmail(email: string): Promise<voi
       subject: "You already have a CompanyHub account",
       html: `
         <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px">
-          <h2 style="color:#1d4d31">You already have an account</h2>
+          <h2 style="color:#0a0a0a">You already have an account</h2>
           <p>Someone just tried to sign up with this email address. You already have a CompanyHub account, so we didn't create a second one.</p>
           <p style="margin:28px 0">
-            <a href="${base}/login" style="background:#1d4d31;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
+            <a href="${base}/login" style="background:#0a0a0a;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">
               Sign in
             </a>
           </p>

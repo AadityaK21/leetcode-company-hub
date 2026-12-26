@@ -10,6 +10,7 @@ import { BreadcrumbJsonLd } from "@/components/shared/json-ld";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { FrequencyMeter } from "@/components/shared/frequency-meter";
 import { CompanyLogo } from "@/components/shared/company-logo";
+import { PageTitle } from "@/components/shared/page-header";
 import { QuestionActions } from "@/components/questions/question-actions";
 import { NoteEditor } from "@/components/questions/note-editor";
 import { CodeWorkspace } from "@/components/questions/code-workspace";
@@ -97,19 +98,19 @@ export default async function ProblemPage({ params }: Props) {
   const [progress, bookmark, revision] = userState;
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <BreadcrumbJsonLd
         items={[
           { name: "Problems", path: "/problems" },
           { name: question.title, path: `/problems/${question.slug}` },
         ]}
       />
-      <div className="min-w-0 space-y-6">
+      <div className="min-w-0 space-y-8">
         {/* Header */}
-        <div className="glass rounded-xl p-6 sm:p-8">
+        <div className="border-b border-foreground pb-8 pt-2 lg:pt-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
+              <div className="mb-4 flex flex-wrap items-center gap-4">
                 <DifficultyBadge difficulty={question.difficulty} />
                 {question.isPremium && (
                   <Badge variant="medium">
@@ -117,14 +118,14 @@ export default async function ProblemPage({ params }: Props) {
                   </Badge>
                 )}
               </div>
-              <h1 className="headline text-4xl sm:text-5xl">{question.title}</h1>
-              <p className="figure mt-2 text-sm text-muted-foreground">
-                {question.acceptance != null && `${question.acceptance.toFixed(1)}% acceptance · `}
+              <PageTitle className="text-[clamp(2.4rem,4.6vw,4rem)]">{question.title}</PageTitle>
+              <p className="mono mt-4 text-[13px] text-muted-foreground">
+                {question.acceptance != null && `${question.acceptance.toFixed(1)}% acceptance, `}
                 asked by {question._count.companies}{" "}
                 {question._count.companies === 1 ? "company" : "companies"}
               </p>
             </div>
-            <Button asChild variant="lime">
+            <Button asChild>
               <a href={question.leetcodeUrl} target="_blank" rel="noreferrer">
                 Solve on LeetCode <ExternalLink />
               </a>
@@ -169,7 +170,7 @@ export default async function ProblemPage({ params }: Props) {
         {/* Notes */}
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-lg">Your notes</CardTitle>
+            <CardTitle>Your notes</CardTitle>
           </CardHeader>
           <CardContent>
             <NoteEditor questionId={question.id} signedIn={!!userId} />
@@ -181,7 +182,7 @@ export default async function ProblemPage({ params }: Props) {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-lg">Companies that ask this</CardTitle>
+            <CardTitle>Companies that ask this</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
             {question.companies.length === 0 && (
@@ -204,7 +205,7 @@ export default async function ProblemPage({ params }: Props) {
         {related.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-lg">Related problems</CardTitle>
+              <CardTitle>Related problems</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
               {related.map((r) => (

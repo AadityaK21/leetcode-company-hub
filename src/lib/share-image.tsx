@@ -20,8 +20,8 @@ export async function shareImage(title: string, line: string, logo?: Buffer | nu
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 64,
-          color: "#f5f2e9",
-          backgroundColor: "#0c1412",
+          color: "#fff",
+          backgroundColor: "#000",
           fontFamily: "Archivo",
         }}
       >
@@ -34,7 +34,7 @@ export async function shareImage(title: string, line: string, logo?: Buffer | nu
             left: 0,
             width: 1200,
             height: 630,
-            backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.6), rgba(0,0,0,0.12))",
+            backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.55), rgba(0,0,0,0.1))",
           }}
         />
         <div style={{ display: "flex", flexDirection: "column" }}>

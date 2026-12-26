@@ -6,7 +6,10 @@ import { GitCompareArrows } from "lucide-react";
 import { CompanyExplorer } from "@/components/companies/company-explorer";
 import { PageHeader } from "@/components/shared/page-header";
 import { BreadcrumbJsonLd } from "@/components/shared/json-ld";
+import type { Fact } from "@/components/shared/receipt";
 import { Button } from "@/components/ui/button";
+import { getPlatformStats } from "@/lib/queries";
+import { formatDay } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "LeetCode Questions by Company: Full List",
@@ -26,15 +29,23 @@ export default async function CompaniesPage() {
       mediumCount: true,
       hardCount: true,
       topFrequency: true,
+      lastSyncedAt: true,
     },
   });
+  const { questions } = await getPlatformStats();
+  const updated = Math.max(0, ...companies.map((c) => c.lastSyncedAt?.getTime() ?? 0));
 
   return (
     <div>
       <BreadcrumbJsonLd items={[{ name: "Companies", path: "/companies" }]} />
       <PageHeader
         title="LeetCode questions by company"
-        description={`Pick a company to see the questions it asks, ranked by how often they come up. ${companies.length} companies.`}
+        description="Pick a company to see the questions it asks, ranked by how often they come up."
+        facts={[
+          ["Companies", companies.length.toLocaleString("en-US")],
+          ["Questions", questions.toLocaleString("en-US")],
+          ...(updated ? [["Newest list", formatDay(new Date(updated))] as Fact] : []),
+        ]}
         actions={
           <Button asChild variant="outline">
             <Link href="/compare">

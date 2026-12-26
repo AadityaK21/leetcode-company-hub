@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/components/providers";
 import { auth } from "@/lib/auth";
@@ -8,8 +8,15 @@ import "./globals.css";
 
 // One variable family does everything; its width axis gives the narrow labels.
 const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-sans" });
-// Code editor only, so it isn't worth loading up front.
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", preload: false });
+// Figures, small labels and the code editor.
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

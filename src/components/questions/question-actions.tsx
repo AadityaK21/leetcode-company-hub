@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, Check, RotateCcw, Trophy } from "lucide-react";
+import { Bookmark, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { useQuestionMutations } from "@/components/questions/use-question-mutations";
 
 const STATUS_STEPS = [
@@ -41,27 +42,13 @@ export function QuestionActions({
   return (
     <div className="flex flex-wrap items-center gap-3">
       {/* Status stepper */}
-      <div className="flex gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Progress status">
-        {STATUS_STEPS.map((s) => (
-          <button
-            key={s.value}
-            onClick={() => updateStatus(s.value)}
-            aria-pressed={status === s.value}
-            className={cn(
-              "flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3",
-              status === s.value
-                ? s.value === "SOLVED" || s.value === "MASTERED"
-                  ? "bg-lime text-lime-foreground shadow-sm"
-                  : "bg-card shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {s.value === "SOLVED" && <Check className="size-3" />}
-            {s.value === "MASTERED" && <Trophy className="size-3" />}
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Progress status"
+        options={STATUS_STEPS}
+        value={status}
+        onChange={updateStatus}
+        className="max-sm:w-full max-sm:[&>button]:flex-1"
+      />
 
       <Button
         variant="outline"

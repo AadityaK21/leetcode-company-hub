@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { Difficulty } from "@prisma/client";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { CompanyPicker } from "@/components/shared/company-picker";
+import { Segmented } from "@/components/ui/segmented";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { postJson, useQuestionMutations } from "@/components/questions/use-question-mutations";
@@ -117,7 +118,7 @@ function Setup({ initialCompany, onStart }: { initialCompany: Company | null; on
         <div>
           <p className="eyebrow mb-2">Company</p>
           {company ? (
-            <div className="flex h-14 items-center gap-3 rounded-lg border border-border bg-card pl-3 pr-2">
+            <div className="flex h-14 items-center gap-3 rounded-md border border-border pl-3 pr-2">
               <CompanyLogo slug={company.slug} name={company.name} size={30} />
               <span className="flex-1 truncate font-semibold">{company.name}</span>
               <Button variant="ghost" size="icon" aria-label="Choose another company" onClick={() => setCompany(null)}>
@@ -133,7 +134,7 @@ function Setup({ initialCompany, onStart }: { initialCompany: Company | null; on
         </div>
         <Choice label="Minutes" options={LENGTHS} value={minutes} onChange={setMinutes} />
         <Choice label="Questions" options={COUNTS} value={count} onChange={setCount} />
-        <Button variant="lime" size="lg" onClick={start} disabled={loading}>
+        <Button size="lg" onClick={start} disabled={loading}>
           {loading && <Loader2 className="animate-spin" />} Start the clock
         </Button>
       </div>
@@ -153,26 +154,15 @@ function Choice({
   onChange: (n: number) => void;
 }) {
   return (
-    <div role="group" aria-label={label}>
+    <div>
       <p className="eyebrow mb-2">{label}</p>
-      <div className="flex gap-2">
-        {options.map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={n === value}
-            onClick={() => onChange(n)}
-            className={cn(
-              "figure h-11 min-w-14 rounded-lg border px-4 font-semibold transition-colors duration-200",
-              n === value
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-            )}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={label}
+        size="lg"
+        options={options.map((n) => ({ value: n, label: n }))}
+        value={value}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -224,14 +214,14 @@ function Running({ round, onChange }: { round: Round; onChange: (r: Round) => vo
           role="timer"
           className={cn(
             "headline figure mt-2 text-[clamp(5rem,18vw,10rem)] transition-colors duration-500",
-            low && "text-rose-600 dark:text-rose-400"
+            low && "text-hard"
           )}
         >
           {label}
         </p>
         <div className="mx-auto mt-6 h-0.5 max-w-md overflow-hidden bg-border" aria-hidden>
           <div
-            className={cn("h-full origin-left transition-transform duration-500 ease-linear", low ? "bg-rose-500" : "bg-lime")}
+            className={cn("h-full origin-left transition-transform duration-500 ease-linear", low ? "bg-hard" : "bg-foreground")}
             style={{ transform: `scaleX(${Math.max(0, left / (round.minutes * 60_000))})` }}
           />
         </div>
@@ -250,7 +240,7 @@ function Running({ round, onChange }: { round: Round; onChange: (r: Round) => vo
               </a>
             </Button>
             <Button
-              variant={round.done[q.id] ? "lime" : "outline"}
+              variant={round.done[q.id] ? "default" : "outline"}
               size="sm"
               aria-pressed={!!round.done[q.id]}
               onClick={() => toggle(q.id)}
@@ -305,7 +295,7 @@ function Results({ round, onChange }: { round: Round; onChange: (r: Round | null
           <li key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border py-5">
             <span
               className={cn(
-                "grid size-6 shrink-0 place-items-center rounded-full",
+                "grid size-6 shrink-0 place-items-center rounded-sm",
                 round.done[q.id] ? "bg-lime text-lime-foreground" : "bg-secondary text-muted-foreground"
               )}
             >
@@ -325,7 +315,7 @@ function Results({ round, onChange }: { round: Round; onChange: (r: Round | null
         ))}
       </ol>
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Button variant="lime" onClick={save} disabled={saving || round.saved}>
+        <Button onClick={save} disabled={saving || round.saved}>
           {saving && <Loader2 className="animate-spin" />}
           {round.saved ? "Saved" : "Save to my progress"}
         </Button>

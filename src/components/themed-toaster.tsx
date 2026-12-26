@@ -13,7 +13,7 @@ export function ThemedToaster() {
       closeButton
       position="bottom-right"
       toastOptions={{
-        classNames: { toast: "rounded-2xl font-sans" },
+        classNames: { toast: "rounded-xl font-sans" },
       }}
     />
   );

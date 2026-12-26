@@ -16,8 +16,10 @@ import { QuestionTable } from "@/components/questions/question-table";
 import { CompanySummary } from "@/components/companies/company-summary";
 import { CompanyBookmarkButton } from "@/components/companies/company-bookmark-button";
 import { RandomPickButton } from "@/components/questions/random-pick-button";
-import { Badge } from "@/components/ui/badge";
+import { PageTitle } from "@/components/shared/page-header";
+import { Receipt, type Fact } from "@/components/shared/receipt";
 import { Button } from "@/components/ui/button";
+import { formatDay } from "@/lib/utils";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -63,22 +65,13 @@ export default async function CompanyPage({ params, searchParams }: Props) {
   const maxTopic = Math.max(1, ...topics.map((t) => t.count));
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-          <CompanyLogo slug={company.slug} name={company.name} size={60} className="rounded-xl border border-border" />
-          <div className="min-w-52 flex-1">
-            <h1 className="headline text-4xl sm:text-5xl">
-              {company.name} LeetCode questions
-            </h1>
-            <p className="figure mt-2.5 text-sm text-muted-foreground">
-              {countLabel(company.totalQuestions, "question")}
-              {company.lastSyncedAt && ` · updated ${company.lastSyncedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="lime">
+    <div>
+      <div className="grid grid-cols-1 items-end gap-x-16 gap-y-8 pt-2 lg:grid-cols-[minmax(0,1fr)_19rem] lg:pt-6">
+        <div>
+          <CompanyLogo slug={company.slug} name={company.name} size={56} className="mb-6 rounded-lg border border-border" />
+          <PageTitle>{company.name} LeetCode questions</PageTitle>
+          <div className="mt-7 flex flex-wrap items-center gap-2">
+            <Button asChild size="sm">
               <Link href={`/plan?company=${company.slug}`}>
                 <CalendarCheck /> Make a plan
               </Link>
@@ -91,58 +84,32 @@ export default async function CompanyPage({ params, searchParams }: Props) {
             <RandomPickButton company={company.slug} />
             <CompanyBookmarkButton companyId={company.id} />
             <Button asChild variant="outline" size="sm">
-              <a
-                href={`https://leetcode.com/company/${company.slug}/`}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href={`https://leetcode.com/company/${company.slug}/`} target="_blank" rel="noreferrer">
                 LeetCode <ExternalLink />
               </a>
             </Button>
           </div>
         </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-8 border-t border-border pt-6 lg:grid-cols-[1fr_1.2fr] lg:gap-12">
-          {/* Difficulty */}
-          <div>
-            <p className="eyebrow mb-3">Difficulty split</p>
-            <DifficultySpectrum
-              easy={company.easyCount}
-              medium={company.mediumCount}
-              hard={company.hardCount}
-              className="h-2.5"
-            />
-            <div className="mt-3 flex gap-2">
-              <Badge variant="easy">{company.easyCount.toLocaleString("en-US")} Easy</Badge>
-              <Badge variant="medium">{company.mediumCount.toLocaleString("en-US")} Medium</Badge>
-              <Badge variant="hard">{company.hardCount.toLocaleString("en-US")} Hard</Badge>
-            </div>
-          </div>
-
-          {/* Topic distribution */}
-          {topics.length > 0 && (
-            <div>
-              <p className="eyebrow mb-3">Most asked topics</p>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
-                {topics.slice(0, 8).map((t) => (
-                  <div key={t.slug} className="flex items-center gap-2 text-xs">
-                    <span className="w-28 truncate text-muted-foreground">{t.name}</span>
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-                      <div
-                        className="h-full rounded-full bg-lime"
-                        style={{ width: `${(t.count / maxTopic) * 100}%` }}
-                      />
-                    </div>
-                    <span className="figure w-9 text-right text-muted-foreground">{t.count.toLocaleString("en-US")}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+        <div>
+          <Receipt
+            facts={[
+              ["Questions", company.totalQuestions.toLocaleString("en-US")],
+              ["Easy", <span key="e" className="text-easy">{company.easyCount.toLocaleString("en-US")}</span>],
+              ["Medium", <span key="m" className="text-medium">{company.mediumCount.toLocaleString("en-US")}</span>],
+              ["Hard", <span key="h" className="text-hard">{company.hardCount.toLocaleString("en-US")}</span>],
+              ...(company.lastSyncedAt ? [["Updated", formatDay(company.lastSyncedAt)] as Fact] : []),
+            ]}
+          />
+          <DifficultySpectrum
+            easy={company.easyCount}
+            medium={company.mediumCount}
+            hard={company.hardCount}
+            className="mt-3 h-1.5"
+          />
         </div>
       </div>
 
-      {/* Questions (with in-table topic chips) */}
+      <div className="mt-12" />
       <QuestionTable
         company={company.slug}
         showRecency
@@ -150,6 +117,25 @@ export default async function CompanyPage({ params, searchParams }: Props) {
         initialFilters={filters}
         initialQuestions={initialQuestions}
       />
+
+      {topics.length > 0 && (
+        <section className="mt-16 border-t border-foreground pt-8">
+          <h2 className="headline mb-7 text-3xl sm:text-4xl">Most asked topics</h2>
+          <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+            {topics.slice(0, 8).map((t) => (
+              <li key={t.slug}>
+                <span className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="truncate">{t.name}</span>
+                  <span className="mono text-[13px] text-muted-foreground">{t.count.toLocaleString("en-US")}</span>
+                </span>
+                <span className="mt-1.5 block h-1 bg-secondary">
+                  <span className="block h-full bg-foreground" style={{ width: `${(t.count / maxTopic) * 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <CompanySummary company={company} topics={topics} />
       <BreadcrumbJsonLd

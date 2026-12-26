@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
-import lake from "@/assets/lake.jpg";
-import river from "@/assets/river.jpg";
-import summit from "@/assets/summit.jpg";
+import deep from "@/assets/deep.jpg";
+import forest from "@/assets/forest.jpg";
+import peak from "@/assets/peak.jpg";
+import rain from "@/assets/rain.jpg";
 import { ArrowLink } from "@/components/landing/arrow-link";
 import { CompanySearch } from "@/components/landing/company-search";
 import { PlanPreview } from "@/components/landing/plan-preview";
@@ -17,7 +18,6 @@ import { getDailyChallenge } from "@/lib/daily";
 import { prisma } from "@/lib/prisma";
 import { getFrequencyCurves, getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
-import { DIFFICULTY_LABEL } from "@/lib/utils";
 import { companySheetSlug } from "@/data/sheets";
 
 const FAQ = [
@@ -80,61 +80,67 @@ export default async function LandingPage() {
   return (
     <div className="min-h-dvh">
       <JsonLd data={{ "@type": "WebSite", name: "CompanyHub", alternateName: "companyhub.fun", url: `${SITE_URL}/` }} />
-      <SiteHeader photosId="photos" />
+      <SiteHeader />
 
-      <div id="photos" className="relative bg-[#0c1412] text-[#f5f2e9]">
+      <div className="relative bg-black text-white">
         <section className="hero-stage h-svh min-h-[600px] overflow-clip">
           <div className="hero-photo absolute inset-0">
             <Image
-              src={river}
+              src={forest}
               alt=""
               fill
               priority
-              sizes="100vw"
+              quality={85}
+              // Tall windows crop the sides, so the photo is drawn wider than the window. Phone
+              // screens are dense enough to look sharp with half of that.
+              sizes="(max-width: 640px) 75vh, max(100vw, 150vh)"
               placeholder="blur"
-              className="settle object-cover object-[52%_50%]"
+              className="settle object-cover object-[42%_62%]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-black/25" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 via-45% to-transparent to-75%" />
           </div>
-          <div className="hero-copy relative flex h-full flex-col justify-between gap-8 px-5 pb-8 pt-24 sm:px-8 sm:pb-10 sm:pt-28">
-            <h1 className="headline text-[clamp(3.4rem,min(11.5vw,17.5svh),11rem)]">
-              {["The exact", "questions", "they’ll ask."].map((line, i) => (
-                <span key={line} className="line-mask">
-                  <span style={{ animationDelay: `${120 + i * 110}ms` }}>{line} </span>
-                </span>
-              ))}
-            </h1>
-            <div className="fade-in flex flex-wrap items-end justify-between gap-8" style={{ animationDelay: "650ms" }}>
-              <div className="w-full max-w-md">
-                <p className="mb-6 max-w-sm text-lg font-medium leading-snug sm:text-xl">
+          <div className="hero-copy relative flex h-full flex-col justify-end px-5 pb-6 pt-24 sm:px-8 sm:pb-8">
+            <div className="grid grid-cols-1 items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
+              <h1 className="headline text-[clamp(3.4rem,min(11vw,17svh),10.5rem)]">
+                {["The exact", "questions", "they’ll ask."].map((line, i) => (
+                  <span key={line} className="line-mask">
+                    <span style={{ animationDelay: `${120 + i * 110}ms` }}>{line} </span>
+                  </span>
+                ))}
+              </h1>
+              <div className="fade-in" style={{ animationDelay: "650ms" }}>
+                <p className="mb-5 max-w-sm text-lg font-medium leading-snug sm:text-xl">
                   Company-wise LeetCode questions, ranked by how often each one comes up in interviews. Free.
                 </p>
                 <CompanySearch />
+                {daily && (
+                  <Link
+                    href={`/problems/${daily.slug}`}
+                    className="group mt-6 hidden items-center gap-4 border-t border-white/35 pt-4 text-sm sm:flex"
+                  >
+                    <span className="text-white/75">Today&apos;s question</span>
+                    <span className="min-w-0 flex-1 truncate text-right font-medium">{daily.title}</span>
+                    <ArrowRight className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
+                  </Link>
+                )}
               </div>
-              {daily && (
-                <Link
-                  href={`/problems/${daily.slug}`}
-                  className="group hidden w-72 border border-white/40 bg-black/35 p-5 transition-colors duration-300 hover:bg-black/60 md:block"
-                >
-                  <span className="flex items-center justify-between text-sm text-white/75">
-                    Today&apos;s question
-                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  </span>
-                  <span className="mt-4 block text-xl font-medium leading-tight tracking-tight">{daily.title}</span>
-                  <span className="mt-1.5 block text-sm text-white/75">
-                    {DIFFICULTY_LABEL[daily.difficulty]}, asked by {daily._count.companies} companies
-                  </span>
-                </Link>
-              )}
             </div>
           </div>
         </section>
 
-        <section className="pin relative bg-[#0c1412]">
+        <section className="pin relative bg-black">
           <div className="pin-stage overflow-clip px-5 text-center sm:px-8">
             <div className="absolute inset-0 -z-0">
-              <Image src={lake} alt="" fill sizes="100vw" placeholder="blur" className="object-cover object-[40%_60%]" />
-              <div className="absolute inset-0 bg-[#0a1512]/55" />
+              <Image
+                src={deep}
+                alt=""
+                fill
+                quality={85}
+                sizes="(max-width: 640px) 67vh, max(100vw, 134vh)"
+                placeholder="blur"
+                className="object-cover object-[52%_55%]"
+              />
+              <div className="absolute inset-0 bg-black/25" />
             </div>
             <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">{companyCount} companies.</p>
             <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">{questionCount} questions.</p>
@@ -160,9 +166,9 @@ export default async function LandingPage() {
           <ul className="border-t border-border">
             {companies.map((c) => (
               <li key={c.slug} className="reveal border-b border-border">
-                <Link href={`/companies/${c.slug}`} className="group flex items-center gap-4 py-5 sm:gap-5 sm:py-6">
+                <Link href={`/companies/${c.slug}`} className="flip flex items-center gap-4 px-2 py-5 sm:gap-5 sm:px-4 sm:py-6">
                   <CompanyLogo slug={c.slug} name={c.name} size={40} />
-                  <span className="min-w-0 flex-1 truncate text-2xl font-medium tracking-tight transition-transform duration-500 ease-out group-hover:translate-x-2 sm:text-3xl">
+                  <span className="min-w-0 flex-1 truncate text-2xl font-medium tracking-tight sm:text-4xl">
                     {c.name}
                   </span>
                   <DifficultySpectrum
@@ -171,7 +177,7 @@ export default async function LandingPage() {
                     hard={c.hardCount}
                     className="hidden w-28 sm:flex"
                   />
-                  <span className="figure w-14 text-right text-lg text-muted-foreground">
+                  <span className="mono w-14 text-right">
                     {c.totalQuestions.toLocaleString("en-US")}
                   </span>
                 </Link>
@@ -180,7 +186,7 @@ export default async function LandingPage() {
           </ul>
         </section>
 
-        <section className="border-t border-border bg-card px-5 py-24 sm:px-8 lg:py-36">
+        <section className="border-t border-border px-5 py-24 sm:px-8 lg:py-36">
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
             <div className="reveal">
               <h2 className="headline max-w-lg text-5xl sm:text-6xl">Plan back from the interview date</h2>
@@ -193,33 +199,47 @@ export default async function LandingPage() {
               <PlanPreview companies={curves} />
             </div>
           </div>
-          <ul className="mt-24 grid grid-cols-1 gap-10 md:grid-cols-3 lg:mt-32">
-            {TOOLS.map((t) => (
-              <li key={t.href} className="reveal border-t border-foreground pt-5">
-                <Link href={t.href} className="group block">
-                  <h3 className="flex items-start justify-between gap-4 text-2xl font-medium tracking-tight">
-                    {t.title}
-                    <ArrowRight className="mt-1 size-5 shrink-0 transition-transform duration-500 ease-out group-hover:translate-x-1.5" />
-                  </h3>
-                  <p className="mt-3 max-w-sm text-muted-foreground">{t.body}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </section>
 
-        <section className="grid grid-cols-1 gap-16 border-t border-border px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-36">
+        <section className="relative overflow-clip bg-black text-white">
+          <Image
+            src={rain}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 75vh, max(100vw, 150vh)"
+            placeholder="blur"
+            className="drift object-cover object-[50%_20%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-black/35" />
+          <div className="relative flex min-h-[85svh] flex-col justify-between gap-24 px-5 py-20 sm:px-8 lg:py-28">
+            <h2 className="headline reveal max-w-4xl text-[clamp(3rem,8vw,7.5rem)]">Then make it stick.</h2>
+            <ul className="grid grid-cols-1 gap-10 md:grid-cols-3">
+              {TOOLS.map((t) => (
+                <li key={t.href} className="reveal border-t border-white pt-5">
+                  <Link href={t.href} className="group block">
+                    <h3 className="flex items-start justify-between gap-4 text-2xl font-medium tracking-tight">
+                      {t.title}
+                      <ArrowRight className="mt-1 size-5 shrink-0 transition-transform duration-500 ease-out group-hover:translate-x-1.5" />
+                    </h3>
+                    <p className="mt-3 max-w-sm text-white/85">{t.body}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="grid grid-cols-1 gap-16 px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-36">
           <div>
             <h2 className="headline max-w-xl text-4xl sm:text-5xl">Asked by the most companies</h2>
             <ol className="mt-10 border-t border-border">
               {trending.map((q) => (
                 <li key={q.slug} className="reveal border-b border-border">
-                  <Link href={`/problems/${q.slug}`} className="group flex items-center gap-4 py-4">
-                    <span className="min-w-0 flex-1 truncate text-lg font-medium transition-transform duration-500 ease-out group-hover:translate-x-1.5">
-                      {q.title}
-                    </span>
+                  <Link href={`/problems/${q.slug}`} className="flip flex items-center gap-4 px-2 py-4 sm:px-3">
+                    <span className="truncate text-lg font-medium">{q.title}</span>
+                    <span aria-hidden className="leader" />
                     <DifficultyBadge difficulty={q.difficulty} />
-                    <span className="figure hidden w-28 text-right text-sm text-muted-foreground sm:block">
+                    <span className="mono hidden w-28 text-right text-[13px] text-muted-foreground sm:block">
                       {q._count.companies} companies
                     </span>
                   </Link>
@@ -232,11 +252,10 @@ export default async function LandingPage() {
             <ul className="mt-10 border-t border-border">
               {sheets.map((s) => (
                 <li key={s.slug} className="reveal border-b border-border">
-                  <Link href={`/sheets/${s.slug}`} className="group flex items-center gap-4 py-4">
-                    <span className="min-w-0 flex-1 truncate text-lg font-medium transition-transform duration-500 ease-out group-hover:translate-x-1.5">
-                      {s.title}
-                    </span>
-                    <span className="figure text-sm text-muted-foreground">{s._count.questions} questions</span>
+                  <Link href={`/sheets/${s.slug}`} className="flip flex items-center gap-4 px-2 py-4 sm:px-3">
+                    <span className="truncate text-lg font-medium">{s.title}</span>
+                    <span aria-hidden className="leader" />
+                    <span className="mono text-sm text-muted-foreground">{s._count.questions} questions</span>
                   </Link>
                 </li>
               ))}
@@ -260,18 +279,25 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <section className="relative flex min-h-svh flex-col justify-between overflow-clip bg-[#1b2130] text-[#1d1420]">
-        <Image src={summit} alt="" fill sizes="100vw" placeholder="blur" className="drift object-cover object-[50%_100%]" />
+      <section className="relative flex min-h-[115svh] flex-col justify-between overflow-clip bg-[#0a5fa8] text-white lg:min-h-[130svh]">
+        <Image
+          src={peak}
+          alt=""
+          fill
+          sizes="100vw"
+          placeholder="blur"
+          className="drift object-cover object-[50%_30%]"
+        />
         <div className="relative px-5 pt-24 sm:px-8 lg:pt-32">
           <h2 className="headline reveal max-w-4xl text-[clamp(3.25rem,10vw,9.5rem)]">Walk in ready.</h2>
           <p className="reveal mt-6 max-w-md text-lg font-medium sm:text-xl">
             Pick your company, set the date, and start with the question they ask most.
           </p>
-          <ArrowLink href={session?.user ? "/dashboard" : "/login"} className="reveal mt-8">
+          <ArrowLink href={session?.user ? "/dashboard" : "/login"} className="arrow-link-solid reveal mt-8">
             {session?.user ? "Open your dashboard" : "Create a free account"}
           </ArrowLink>
         </div>
-        <footer className="relative mt-40 bg-gradient-to-t from-[#10141f] to-transparent px-5 pb-8 pt-24 text-sm text-white/80 sm:px-8">
+        <footer className="relative mt-40 bg-gradient-to-t from-black via-black/60 via-60% to-transparent px-5 pb-8 pt-40 text-sm text-white/90 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <p className="max-w-sm">Built on open interview data. Not affiliated with LeetCode.</p>
             <nav className="flex flex-wrap gap-x-6 gap-y-2 font-medium" aria-label="Footer">

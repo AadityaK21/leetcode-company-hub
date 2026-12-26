@@ -94,7 +94,7 @@ export function AppShell({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border/70 bg-card transition-[width] duration-300 ease-out lg:flex",
+          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-background transition-[width] duration-300 ease-out lg:flex",
           collapsed ? "w-[68px]" : "w-60"
         )}
       >
@@ -109,7 +109,7 @@ export function AppShell({
         <div className="flex flex-col gap-1 px-3 pb-4">
           <NavLink
             item={SETTINGS_ITEM}
-            className="aria-[current]:bg-accent"
+            className="aria-[current]:bg-foreground"
             active={pathname.startsWith("/settings")}
             collapsed={collapsed}
           />
@@ -117,7 +117,7 @@ export function AppShell({
             onClick={toggleSidebar}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className={cn(
-              "flex h-9 items-center gap-3 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+              "flex h-9 items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
               collapsed ? "justify-center px-0" : "px-3"
             )}
           >
@@ -130,7 +130,7 @@ export function AppShell({
       {/* Top bar */}
       <header
         className={cn(
-          "sticky top-0 z-30 border-b border-border/70 bg-background transition-[padding] duration-300",
+          "sticky top-0 z-30 border-b border-border bg-background transition-[padding] duration-300",
           collapsed ? "lg:pl-[68px]" : "lg:pl-60"
         )}
       >
@@ -140,7 +140,7 @@ export function AppShell({
           </Link>
           <button
             onClick={() => setCommandOpen(true)}
-            className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground sm:max-w-sm"
+            className="flex h-9 flex-1 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground sm:max-w-sm"
             aria-label="Open search"
           >
             <Search className="size-4" />
@@ -153,7 +153,7 @@ export function AppShell({
             {streak > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="figure hidden items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-600 sm:flex dark:text-amber-400">
+                  <span className="mono hidden h-9 items-center gap-1.5 px-2 text-xs text-medium sm:flex">
                     <Flame className="size-3.5 animate-flame motion-reduce:animate-none" />
                     {streak}
                   </span>
@@ -166,7 +166,7 @@ export function AppShell({
                 <button
                   onClick={() => setShortcutsOpen(true)}
                   aria-label="Keyboard shortcuts"
-                  className="hidden size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:flex"
+                  className="hidden size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:flex"
                 >
                   <Keyboard className="size-4" />
                 </button>
@@ -192,7 +192,7 @@ export function AppShell({
 
       {/* Phone bottom bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Main"
       >
         {TAB_ITEMS.map((item) => {
@@ -210,7 +210,7 @@ export function AppShell({
               <span
                 aria-hidden
                 className={cn(
-                  "absolute inset-x-4 -top-px h-0.5 bg-lime transition-transform duration-300 ease-out",
+                  "absolute inset-x-4 -top-px h-0.5 bg-foreground transition-transform duration-300 ease-out",
                   active ? "scale-x-100" : "scale-x-0"
                 )}
               />
@@ -244,9 +244,9 @@ export function AppShell({
                 href={item.href}
                 onClick={() => setMoreOpen(false)}
                 aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-                className="flex h-12 items-center gap-3 rounded-lg border border-border px-3 text-sm font-medium transition-colors active:bg-accent aria-[current]:border-foreground/40 aria-[current]:bg-accent"
+                className="flex h-12 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium transition-colors active:bg-accent aria-[current]:border-foreground aria-[current]:bg-foreground aria-[current]:text-background"
               >
-                <item.icon className="size-4 text-muted-foreground" />
+                <item.icon className="size-4 opacity-70" />
                 {item.label}
               </Link>
             ))}
@@ -304,7 +304,7 @@ function SidebarNav({
       <span
         aria-hidden
         className={cn(
-          "absolute inset-x-3 top-0 rounded-lg bg-accent before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-lime before:content-['']",
+          "absolute inset-x-3 top-0 rounded-md bg-foreground",
           glide && "transition-[transform,height,opacity] duration-300 ease-out",
           !marker && "opacity-0"
         )}
@@ -360,9 +360,9 @@ function NavLink({
       aria-label={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-9 items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-200",
+        "relative flex h-9 items-center gap-3 rounded-md text-sm font-medium transition-colors duration-200",
         collapsed ? "justify-center px-0" : "px-3",
-        active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        active ? "text-background" : "text-muted-foreground hover:text-foreground",
         className
       )}
     >

@@ -41,7 +41,7 @@ export function PlanPreview({ companies }: { companies: Curve[] }) {
             className={cn(
               "border-b-2 pb-1 transition-colors duration-300",
               c.slug === company.slug
-                ? "border-lime text-foreground"
+                ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
@@ -67,7 +67,7 @@ export function PlanPreview({ companies }: { companies: Curve[] }) {
             />
           </clipPath>
           <path d={area} className="fill-foreground/10" />
-          <path d={area} className="fill-lime" clipPath={`url(#${clip})`} />
+          <path d={area} className="fill-foreground" clipPath={`url(#${clip})`} />
         </svg>
         <figcaption className="figure mt-3 flex justify-between text-sm text-muted-foreground">
           <span>Asked most</span>
@@ -82,7 +82,7 @@ export function PlanPreview({ companies }: { companies: Curve[] }) {
 
       <p className="mt-8 max-w-xl text-lg">
         That gets you through {company.name}&apos;s{" "}
-        <strong className="figure font-semibold text-lime">{count} most-asked questions</strong>
+        <strong className="font-semibold">{count} most-asked questions</strong>
         {count >= company.total ? ", the whole list" : `, out of ${company.total.toLocaleString("en-US")}`}
         {revise > 0 ? `, with ${revise === 1 ? "a day" : `${revise} days`} left to revise.` : "."}
       </p>

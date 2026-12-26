@@ -24,11 +24,11 @@ export async function CompanySummary({
   });
 
   return (
-    <section className="glass rounded-2xl p-6 sm:p-8" aria-labelledby="about-questions">
-      <h2 id="about-questions" className="font-display text-xl font-semibold tracking-tight">
+    <section className="mt-16 border-t border-foreground pt-8" aria-labelledby="about-questions">
+      <h2 id="about-questions" className="headline text-3xl sm:text-4xl">
         What {name} asks
       </h2>
-      <div className="mt-3 max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
+      <div className="mt-5 max-w-3xl space-y-3 leading-relaxed text-muted-foreground">
         <p>
           {countLabel(total, "LeetCode question")} {total === 1 ? "is" : "are"} tagged {name}:{" "}
           {levelsLabel(company)}.
@@ -59,7 +59,7 @@ export async function CompanySummary({
                 <Link
                   href={`/companies/${c.slug}`}
                   prefetch={false}
-                  className="block rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                  className="block rounded-md border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
                 >
                   {c.name}
                 </Link>

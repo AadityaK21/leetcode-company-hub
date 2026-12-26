@@ -122,7 +122,7 @@ export function SecuritySection({
             <ShieldOff /> Disable two-factor auth
           </Button>
         ) : (
-          <Button variant="lime" onClick={beginSetup} disabled={loading}>
+          <Button onClick={beginSetup} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" /> : <ShieldCheck />} Enable two-factor auth
           </Button>
         )}
@@ -172,7 +172,7 @@ export function SecuritySection({
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={verify} disabled={loading || code.trim().length < 6} variant="lime">
+            <Button onClick={verify} disabled={loading || code.trim().length < 6}>
               {loading && <Loader2 className="animate-spin" />} Turn on 2FA
             </Button>
           </DialogFooter>
@@ -197,7 +197,7 @@ export function SecuritySection({
             <Button variant="outline" onClick={copyCodes}>
               <Copy /> Copy all
             </Button>
-            <Button variant="lime" onClick={finish}>
+            <Button onClick={finish}>
               I&apos;ve saved them
             </Button>
           </DialogFooter>

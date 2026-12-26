@@ -7,7 +7,6 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
-import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/companies", label: "Companies" },
@@ -17,36 +16,19 @@ const LINKS = [
   { href: "/mock", label: "Mock interview" },
 ];
 
-/** Clear while the photographs are behind it, solid once the page begins. */
-export function SiteHeader({ photosId }: { photosId: string }) {
-  const [solid, setSolid] = React.useState(false);
+/** A solid bar that floats over the page, so it reads the same on any photo. */
+export function SiteHeader() {
   const [open, setOpen] = React.useState(false);
 
-  React.useEffect(() => {
-    const photos = document.getElementById(photosId);
-    if (!photos) return;
-    // The photos start the page, so they are behind the header until they end above its lower edge.
-    const observer = new IntersectionObserver(([entry]) => setSolid(!entry.isIntersecting), {
-      rootMargin: "-64px 0px 0px 0px",
-    });
-    observer.observe(photos);
-    return () => observer.disconnect();
-  }, [photosId]);
-
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 border-b transition-colors duration-300",
-        solid ? "border-border bg-background text-foreground" : "border-white/20 text-[#f5f2e9] [&_svg]:text-current"
-      )}
-    >
-      <div className="flex h-16 items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" aria-label="CompanyHub home" className="[&_.text-foreground]:text-current">
-          <Logo />
+    <header className="fixed inset-x-3 top-3 z-40 rounded-md border border-border bg-background sm:inset-x-4 sm:top-4">
+      <div className="flex h-14 items-center justify-between gap-4 pl-4 pr-2">
+        <Link href="/" aria-label="CompanyHub home">
+          <Logo size={28} />
         </Link>
-        <nav className="hidden items-center gap-7 text-sm font-medium md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 text-sm font-medium md:flex" aria-label="Main">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="opacity-80 transition-opacity hover:opacity-100">
+            <Link key={l.href} href={l.href} className="rounded-md px-3 py-1.5 text-muted-foreground transition-colors duration-200 hover:bg-foreground hover:text-background">
               {l.label}
             </Link>
           ))}

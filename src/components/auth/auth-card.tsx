@@ -157,16 +157,16 @@ export function AuthCard() {
   }
 
   return (
-    <Card className="glass-strong">
-      <CardHeader className="text-center">
-        <CardTitle className="font-display text-xl">Welcome</CardTitle>
+    <Card className="border-none bg-transparent">
+      <CardHeader className="px-0 pt-0">
+        <CardTitle className="headline text-4xl">Welcome</CardTitle>
         <CardDescription>Track your prep across every company.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 px-0 pb-0">
         {signInError && (
           <p
             role="alert"
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-foreground"
+            className="rounded-xl border border-rose-500/30 bg-hard/10 p-3 text-sm text-foreground"
           >
             {signInError}
           </p>
@@ -232,9 +232,9 @@ export function AuthCard() {
               </div>
 
               {needsTwoFactor && (
-                <div className="space-y-1.5 rounded-xl bg-lime/10 p-3">
+                <div className="space-y-1.5 rounded-md border border-border p-3">
                   <Label htmlFor="login-totp" className="flex items-center gap-1.5">
-                    <ShieldCheck className="size-3.5 text-lime" /> Two-factor code
+                    <ShieldCheck className="size-3.5" /> Two-factor code
                   </Label>
                   <Input
                     id="login-totp"
@@ -296,7 +296,7 @@ export function AuthCard() {
           </TabsContent>
         </Tabs>
 
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Protected by rate limiting, lockouts, and optional two-factor auth.
         </p>
       </CardContent>
@@ -306,5 +306,5 @@ export function AuthCard() {
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-xs text-rose-500">{message}</p>;
+  return <p className="text-xs text-hard">{message}</p>;
 }

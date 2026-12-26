@@ -20,17 +20,17 @@ export function DifficultySpectrum({ easy, medium, hard, className }: Props) {
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className={cn("flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full", className)}
+          className={cn("flex h-1 w-full gap-0.5", className)}
           role="img"
           aria-label={`${easy} easy, ${medium} medium, ${hard} hard`}
         >
-          <div className="rounded-full bg-emerald-500" style={{ width: seg(easy) }} />
-          <div className="rounded-full bg-amber-500" style={{ width: seg(medium) }} />
-          <div className="rounded-full bg-rose-500" style={{ width: seg(hard) }} />
+          <div className="bg-easy" style={{ width: seg(easy) }} />
+          <div className="bg-medium" style={{ width: seg(medium) }} />
+          <div className="bg-hard" style={{ width: seg(hard) }} />
         </div>
       </TooltipTrigger>
       <TooltipContent>
-        <span className="figure">{easy}E · {medium}M · {hard}H</span>
+        <span className="mono">{easy} easy, {medium} medium, {hard} hard</span>
       </TooltipContent>
     </Tooltip>
   );

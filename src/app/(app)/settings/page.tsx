@@ -98,7 +98,7 @@ export default async function SettingsPage() {
                           : meta.label}
                     </p>
                     {detail?.ip && detail.ip !== "local" && (
-                      <p className="figure text-xs text-muted-foreground">from {detail.ip}</p>
+                      <p className="mono text-xs text-muted-foreground">from {detail.ip}</p>
                     )}
                   </div>
                   <span className="figure shrink-0 text-xs text-muted-foreground">

@@ -1,8 +1,13 @@
-import { Badge } from "@/components/ui/badge";
-import { DIFFICULTY_LABEL } from "@/lib/utils";
+import { DIFFICULTY_LABEL, cn } from "@/lib/utils";
 import type { Difficulty } from "@prisma/client";
 
-export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
-  const variant = difficulty === "EASY" ? "easy" : difficulty === "MEDIUM" ? "medium" : "hard";
-  return <Badge variant={variant}>{DIFFICULTY_LABEL[difficulty]}</Badge>;
+const COLOR: Record<Difficulty, string> = { EASY: "text-easy", MEDIUM: "text-medium", HARD: "text-hard" };
+
+export function DifficultyBadge({ difficulty, className }: { difficulty: Difficulty; className?: string }) {
+  return (
+    <span className={cn("mono inline-flex shrink-0 items-center gap-2 text-xs", COLOR[difficulty], className)}>
+      <span aria-hidden className="size-1.5 bg-current" />
+      {DIFFICULTY_LABEL[difficulty]}
+    </span>
+  );
 }

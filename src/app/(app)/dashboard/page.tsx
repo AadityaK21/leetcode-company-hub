@@ -148,7 +148,7 @@ export default async function DashboardPage() {
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title={`Welcome back, ${firstName}`}
         description={
@@ -157,7 +157,7 @@ export default async function DashboardPage() {
             : `${todaySolved} of ${dailyGoal} solved today.`
         }
         actions={
-          <Button asChild variant="lime">
+          <Button asChild>
             <Link href="/plan">
               Your interview plan <ArrowRight />
             </Link>
@@ -198,7 +198,7 @@ export default async function DashboardPage() {
                 <Link
                   key={b.id}
                   href={`/companies/${b.company.slug}`}
-                  className="glass flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-medium transition-colors hover:bg-accent"
+                  className="flip flex items-center gap-2 rounded-md border border-border py-1 pl-1 pr-3 text-sm font-medium"
                 >
                   <CompanyLogo slug={b.company.slug} name={b.company.name} size={22} />
                   {b.company.name}
@@ -209,11 +209,11 @@ export default async function DashboardPage() {
       )}
 
       {/* Stat row */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 border-y border-foreground lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Solved" value={formatNumber(solved)} hint={`${attempted} attempted`} />
-        <StatCard icon={Flame} label="Streak" value={`${streak}d`} hint={streak > 0 ? "Solve daily to keep it" : "Solve one to start"} iconClassName={streak > 0 ? "size-4 text-amber-500 animate-flame motion-reduce:animate-none" : "size-4 text-muted-foreground"} />
-        <StatCard icon={Bookmark} label="Bookmarks" value={bookmarks} hint="Across problems & companies" />
-        <StatCard icon={NotebookPen} label="Notes" value={notes} hint="Markdown, versioned" />
+        <StatCard icon={Flame} label="Streak" value={streak} hint={streak > 0 ? "days in a row" : "Solve one to start"} iconClassName={streak > 0 ? "size-4 text-medium animate-flame motion-reduce:animate-none" : "size-4 text-muted-foreground"} />
+        <StatCard icon={Bookmark} label="Bookmarks" value={bookmarks} hint="questions and companies" />
+        <StatCard icon={NotebookPen} label="Notes" value={notes} hint="on your questions" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
@@ -221,7 +221,7 @@ export default async function DashboardPage() {
           {/* Heatmap */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-lg">Activity</CardTitle>
+              <CardTitle>Activity</CardTitle>
             </CardHeader>
             <CardContent>
               <Heatmap counts={heatCounts} />
@@ -231,7 +231,7 @@ export default async function DashboardPage() {
           {/* Weekly chart */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-lg">This week</CardTitle>
+              <CardTitle>This week</CardTitle>
             </CardHeader>
             <CardContent>
               <WeeklyChartLazy data={weekly} />
@@ -247,7 +247,7 @@ export default async function DashboardPage() {
               <div>
                 <p className="figure font-display text-2xl font-semibold">{formatNumber(user?.xp ?? 0)} XP</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Easy +10 · Medium +25 · Hard +50
+                  Easy 10, medium 25, hard 50
                 </p>
               </div>
             </CardContent>
@@ -256,12 +256,12 @@ export default async function DashboardPage() {
           {/* Revision queue */}
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0">
-              <CardTitle className="font-display text-lg">Due for revision</CardTitle>
+              <CardTitle>Due for revision</CardTitle>
               <Button asChild variant="ghost" size="sm">
                 <Link href="/revisions">All</Link>
               </Button>
             </CardHeader>
-            <CardContent className="space-y-1">
+            <CardContent>
               {dueRevisions.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                   Nothing due. Add problems with <RotateCcw className="inline size-3.5" /> “Revise later”.
@@ -271,7 +271,7 @@ export default async function DashboardPage() {
                 <Link
                   key={r.id}
                   href={`/problems/${r.question.slug}`}
-                  className="flex items-center justify-between gap-3 rounded-xl p-2 transition-colors hover:bg-accent"
+                  className="flip -mx-2 flex items-center justify-between gap-3 border-b border-border/60 px-2 py-2.5 last:border-0"
                 >
                   <span className="min-w-0 truncate text-sm font-medium">{r.question.title}</span>
                   <DifficultyBadge difficulty={r.question.difficulty} />
@@ -285,7 +285,7 @@ export default async function DashboardPage() {
           {/* Achievements */}
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-lg">Achievements</CardTitle>
+              <CardTitle>Achievements</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {achievements.length === 0 && (
@@ -296,8 +296,8 @@ export default async function DashboardPage() {
               )}
               {achievements.slice(0, 5).map((ua) => (
                 <div key={ua.id} className="flex items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-lime/15">
-                    <Trophy className="size-4 text-lime" />
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary">
+                    <Trophy className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{ua.achievement.title}</p>

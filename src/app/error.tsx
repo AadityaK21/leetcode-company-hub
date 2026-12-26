@@ -10,7 +10,7 @@ export default function Error({ reset }: { error: Error; reset: () => void }) {
         An unexpected error occurred. If the database hasn&apos;t been set up yet, run the migration
         and import steps from the README.
       </p>
-      <Button onClick={reset} variant="lime">Try again</Button>
+      <Button onClick={reset}>Try again</Button>
     </div>
   );
 }

@@ -1,19 +1,20 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
+/** The shape most pages share: a big title, then ruled rows. */
 export default function Loading() {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-4 w-96 max-w-full" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 rounded-2xl" />
+    <div className="pt-2 lg:pt-6">
+      <Skeleton className="h-16 w-[min(100%,34rem)]" />
+      <Skeleton className="mt-6 h-5 w-[min(80%,24rem)]" />
+      <div className="mt-16 border-t border-foreground">
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="flex h-16 items-center gap-4 border-b border-border">
+            <Skeleton className="size-8" />
+            <Skeleton className="h-4 w-[min(50%,16rem)]" />
+            <Skeleton className="ml-auto h-4 w-16" />
+          </div>
         ))}
       </div>
-      <Skeleton className="h-96 rounded-2xl" />
     </div>
   );
 }

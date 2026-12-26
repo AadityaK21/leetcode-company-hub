@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CornerDownLeft, FileCode2, Hash, Loader2, Moon, Search, Shuffle, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useThemeSwitch } from "@/hooks/use-theme-switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { NAV_ITEMS, SETTINGS_ITEM } from "@/components/layout/nav";
 import { CompanyLogo } from "@/components/shared/company-logo";
@@ -31,7 +31,7 @@ const POPULAR = [
 /** Search box for everything: companies, questions, topics and pages. */
 export function CommandPalette() {
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, switchTheme } = useThemeSwitch();
   const { commandOpen, setCommandOpen } = useUiStore();
   const [query, setQuery] = React.useState("");
   const term = query.trim();
@@ -75,6 +75,41 @@ export function CommandPalette() {
   const matches = (label: string) => label.toLowerCase().includes(term.toLowerCase());
   const pages = [...NAV_ITEMS, SETTINGS_ITEM].filter((n) => matches(n.label));
   const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+  const randomShown = matches("random question");
+  const themeShown = matches(`switch to ${nextTheme} mode, theme`);
+  const actions = (randomShown || themeShown) && (
+    <Group heading="Actions">
+      {randomShown && (
+        <Item
+          value="action-random"
+          onSelect={async () => {
+            const res = await fetch("/api/questions/random").catch(() => null);
+            const slug = res?.ok ? (await res.json()).question?.slug : null;
+            go(slug ? `/problems/${slug}` : "/problems");
+          }}
+        >
+          <Shuffle className="mx-[3px] size-4 text-muted-foreground" />
+          <span className="flex-1">Open a random question</span>
+        </Item>
+      )}
+      {themeShown && (
+        <Item
+          value="action-theme"
+          onSelect={() => {
+            switchTheme(nextTheme);
+            onOpenChange(false);
+          }}
+        >
+          {nextTheme === "light" ? (
+            <Sun className="mx-[3px] size-4 text-muted-foreground" />
+          ) : (
+            <Moon className="mx-[3px] size-4 text-muted-foreground" />
+          )}
+          <span className="flex-1">Switch to {nextTheme} mode</span>
+        </Item>
+      )}
+    </Group>
+  );
   const waiting = term !== "" && (isFetching || term !== debounced);
 
   const companies = results?.companies.length ? (
@@ -83,7 +118,7 @@ export function CommandPalette() {
         <Item key={c.slug} value={`company-${c.slug}`} onSelect={() => go(`/companies/${c.slug}`)}>
           <CompanyLogo slug={c.slug} name={c.name} size={22} />
           <span className="flex-1 truncate">{c.name}</span>
-          <span className="figure text-xs text-muted-foreground">
+          <span className="mono text-xs text-muted-foreground">
             {c.totalQuestions.toLocaleString("en-US")} questions
           </span>
         </Item>
@@ -122,6 +157,8 @@ export function CommandPalette() {
                     ? "Searching…"
                     : `Nothing matches “${term}”. Check the spelling or try fewer letters.`}
               </Command.Empty>
+
+              {term && actions}
 
               {!term && (
                 <Group heading="Popular companies">
@@ -170,35 +207,7 @@ export function CommandPalette() {
                 </Group>
               )}
 
-              {(!term || matches("light dark theme random question")) && (
-                <Group heading="Actions">
-                  <Item
-                    value="action-random"
-                    onSelect={async () => {
-                      const res = await fetch("/api/questions/random").catch(() => null);
-                      const slug = res?.ok ? (await res.json()).question?.slug : null;
-                      go(slug ? `/problems/${slug}` : "/problems");
-                    }}
-                  >
-                    <Shuffle className="mx-[3px] size-4 text-muted-foreground" />
-                    <span className="flex-1">Open a random question</span>
-                  </Item>
-                  <Item
-                    value="action-theme"
-                    onSelect={() => {
-                      setTheme(nextTheme);
-                      onOpenChange(false);
-                    }}
-                  >
-                    {nextTheme === "light" ? (
-                      <Sun className="mx-[3px] size-4 text-muted-foreground" />
-                    ) : (
-                      <Moon className="mx-[3px] size-4 text-muted-foreground" />
-                    )}
-                    <span className="flex-1">Switch to {nextTheme} mode</span>
-                  </Item>
-                </Group>
-              )}
+              {!term && actions}
             </div>
           </Command.List>
           <p className="hidden items-center gap-4 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:flex">

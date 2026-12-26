@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
+import { useThemeSwitch } from "@/hooks/use-theme-switch";
 import { signOut } from "next-auth/react";
 import { Download, Laptop, Loader2, Moon, Sun, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -45,7 +45,7 @@ const FONT_SIZES = [
 
 export function SettingsForm({ initial }: { initial: SettingsValues }) {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
+  const { theme, switchTheme } = useThemeSwitch();
   const [values, setValues] = React.useState(initial);
   const [deleting, setDeleting] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
@@ -94,7 +94,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
       {/* Appearance */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Appearance</CardTitle>
+          <CardTitle>Appearance</CardTitle>
           <CardDescription>Theme applies instantly across the app.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -102,13 +102,13 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
             {themes.map((t) => (
               <button
                 key={t.value}
-                onClick={() => setTheme(t.value)}
+                onClick={(e) => switchTheme(t.value, e.currentTarget)}
                 aria-pressed={mounted && theme === t.value}
                 className={cn(
-                  "flex flex-1 flex-col items-center gap-1.5 rounded-2xl border p-4 text-sm font-medium transition-all",
+                  "flex flex-1 flex-col items-center gap-1.5 rounded-2xl border p-4 text-sm font-medium transition-colors",
                   mounted && theme === t.value
-                    ? "border-foreground/35 bg-accent"
-                    : "border-border hover:border-foreground/30"
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border hover:border-foreground"
                 )}
               >
                 <t.icon className="size-4" />
@@ -127,13 +127,13 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                   onClick={() => patch({ accent: a.value })}
                   aria-pressed={values.accent === a.value}
                   className={cn(
-                    "flex flex-1 flex-col items-center gap-1.5 rounded-2xl border p-3 text-xs font-medium transition-all",
+                    "flex flex-1 flex-col items-center gap-1.5 rounded-2xl border p-3 text-xs font-medium transition-colors",
                     values.accent === a.value
-                      ? "border-foreground/40"
-                      : "border-border hover:border-foreground/30"
+                      ? "border-foreground"
+                      : "border-border hover:border-foreground"
                   )}
                 >
-                  <span className={cn("size-5 rounded-full", a.swatch)} />
+                  <span className={cn("size-5 rounded-sm", a.swatch)} />
                   {a.label}
                 </button>
               ))}
@@ -150,10 +150,10 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                   onClick={() => patch({ fontSize: f.value })}
                   aria-pressed={values.fontSize === f.value}
                   className={cn(
-                    "flex-1 rounded-2xl border py-3 text-sm font-medium transition-all",
+                    "flex-1 rounded-2xl border py-3 text-sm font-medium transition-colors",
                     values.fontSize === f.value
-                      ? "border-foreground/35 bg-accent"
-                      : "border-border hover:border-foreground/30"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border hover:border-foreground"
                   )}
                 >
                   {f.label}
@@ -179,8 +179,8 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
       {/* Goals */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Daily goal</CardTitle>
-          <CardDescription>Problems per day — shown on your dashboard.</CardDescription>
+          <CardTitle>Daily goal</CardTitle>
+          <CardDescription>Questions a day, shown on your dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex gap-2" role="group" aria-label="Daily goal">
@@ -190,10 +190,10 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                 onClick={() => patch({ dailyGoal: n })}
                 aria-pressed={values.dailyGoal === n}
                 className={cn(
-                  "figure flex-1 rounded-2xl border py-3 text-lg font-semibold transition-all",
+                  "figure flex-1 rounded-2xl border py-3 text-lg font-semibold transition-colors",
                   values.dailyGoal === n
-                    ? "border-foreground/35 bg-accent"
-                    : "border-border hover:border-foreground/30"
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border hover:border-foreground"
                 )}
               >
                 {n}
@@ -206,7 +206,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
       {/* Privacy */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Privacy</CardTitle>
+          <CardTitle>Privacy</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
@@ -228,7 +228,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
       {/* Notifications */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Notifications</CardTitle>
+          <CardTitle>Notifications</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
@@ -250,7 +250,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
       {/* Data */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Your data</CardTitle>
+          <CardTitle>Your data</CardTitle>
           <CardDescription>Export everything, or delete your account permanently.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">

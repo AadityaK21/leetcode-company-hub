@@ -3,14 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpRight, Building2, Search } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Building2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
 import { EmptyState } from "@/components/shared/empty-state";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 
 export interface CompanyCardData {
   slug: string;
@@ -27,14 +26,17 @@ type SortKey = "questions" | "name" | "hard";
 const SORTS: { value: SortKey; label: string }[] = [
   { value: "questions", label: "Most questions" },
   { value: "name", label: "A to Z" },
-  { value: "hard", label: "Most hard ones" },
+  { value: "hard", label: "Most hard" },
 ];
+
+const PAGE = 50;
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[2.5rem_minmax(0,1fr)_8rem_repeat(3,3.5rem)_4.5rem]";
 
 export function CompanyExplorer({ companies }: { companies: CompanyCardData[] }) {
   const searchParams = useSearchParams();
   const [query, setQuery] = React.useState(searchParams.get("q") ?? "");
   const [sort, setSort] = React.useState<SortKey>("questions");
-  const [visible, setVisible] = React.useState(48);
+  const [visible, setVisible] = React.useState(PAGE);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -50,39 +52,22 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
   }, [companies, query, sort]);
 
   return (
-    <div className="space-y-6">
-      <div className="glass-strong sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl p-2">
-        <div className="flex h-9 min-w-52 flex-1 items-center gap-2 px-2 sm:flex-none">
+    <div>
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-foreground bg-background py-2.5">
+        <label className="flex h-9 min-w-52 flex-1 items-center gap-3">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setVisible(48);
+              setVisible(PAGE);
             }}
             placeholder={`Search ${companies.length} companies`}
             aria-label="Search companies"
-            className="h-9 border-none bg-transparent px-0 shadow-none"
+            className="h-9 border-none bg-transparent px-0 text-base shadow-none"
           />
-        </div>
-        <div className="flex gap-1 rounded-lg bg-secondary p-1" role="group" aria-label="Sort companies">
-          {SORTS.map((s) => (
-            <button
-              key={s.value}
-              onClick={() => setSort(s.value)}
-              aria-pressed={sort === s.value}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
-                sort === s.value ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <span className="figure ml-auto pr-2 text-xs text-muted-foreground">
-          {filtered.length} shown
-        </span>
+        </label>
+        <Segmented label="Sort companies" options={SORTS} value={sort} onChange={setSort} />
       </div>
 
       {filtered.length === 0 ? (
@@ -97,48 +82,43 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.slice(0, visible).map((c, i) => (
-              <div
-                key={c.slug}
-                className="card-enter motion-reduce:animate-none"
-                style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}
-              >
-                <Link href={`/companies/${c.slug}`} className="group block h-full">
-                  <Card className="h-full transition-colors duration-200 group-hover:border-foreground/40">
-                    <CardContent className="p-5">
-                      <div className="flex items-center gap-3">
-                        <CompanyLogo slug={c.slug} name={c.name} size={40} />
-                        <div className="min-w-0">
-                          <p className="truncate font-display font-semibold group-hover:underline">
-                            {c.name}
-                          </p>
-                          <p className="figure text-xs text-muted-foreground">
-                            {c.totalQuestions.toLocaleString("en-US")} {c.totalQuestions === 1 ? "question" : "questions"}
-                          </p>
-                        </div>
-                        <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                      </div>
-                      <DifficultySpectrum
-                        easy={c.easyCount}
-                        medium={c.mediumCount}
-                        hard={c.hardCount}
-                        className="mt-4"
-                      />
-                      <div className="figure mt-3 flex justify-between text-xs text-muted-foreground">
-                        <span>{c.easyCount.toLocaleString("en-US")} easy</span>
-                        <span>{c.mediumCount.toLocaleString("en-US")} medium</span>
-                        <span>{c.hardCount.toLocaleString("en-US")} hard</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </div>
-            ))}
+          <div className={`${COLUMNS} eyebrow hidden border-b border-border px-3 py-2.5 md:grid`} aria-hidden>
+            <span>No.</span>
+            <span>Company</span>
+            <span>Mix</span>
+            <span className="text-right">Easy</span>
+            <span className="text-right">Med.</span>
+            <span className="text-right">Hard</span>
+            <span className="text-right">Total</span>
           </div>
+          <ul>
+            {filtered.slice(0, visible).map((c, i) => (
+              <li
+                key={c.slug}
+                className="card-enter border-b border-border motion-reduce:animate-none"
+                style={{ animationDelay: `${Math.min(i, 16) * 22}ms` }}
+              >
+                <Link href={`/companies/${c.slug}`} className={`${COLUMNS} flip px-2 py-3 sm:px-3`}>
+                  <span className="mono hidden text-[13px] text-muted-foreground md:block">{String(i + 1).padStart(3, "0")}</span>
+                  <span className="flex min-w-0 items-center gap-3.5">
+                    <CompanyLogo slug={c.slug} name={c.name} size={32} />
+                    <span className="truncate text-lg font-medium tracking-tight">{c.name}</span>
+                  </span>
+                  <DifficultySpectrum easy={c.easyCount} medium={c.mediumCount} hard={c.hardCount} className="hidden md:flex" />
+                  <Count n={c.easyCount} />
+                  <Count n={c.mediumCount} />
+                  <Count n={c.hardCount} />
+                  <span className="mono text-right text-[15px]">
+                    {c.totalQuestions.toLocaleString("en-US")}
+                    <span className="sr-only"> questions</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
           {visible < filtered.length && (
-            <div className="flex justify-center">
-              <Button variant="outline" onClick={() => setVisible((v) => v + 48)}>
+            <div className="flex justify-center pt-8">
+              <Button variant="outline" onClick={() => setVisible((v) => v + PAGE)}>
                 Show more ({filtered.length - visible} remaining)
               </Button>
             </div>
@@ -151,13 +131,21 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
   );
 }
 
+function Count({ n }: { n: number }) {
+  return (
+    <span aria-hidden className="mono hidden text-right text-[13px] text-muted-foreground md:block">
+      {n.toLocaleString("en-US")}
+    </span>
+  );
+}
+
 /** Every company as a plain link: quick to scan, and reachable by search engines. */
 const CompanyIndex = React.memo(function CompanyIndex({ companies }: { companies: CompanyCardData[] }) {
   const sorted = [...companies].sort((a, b) => a.name.localeCompare(b.name, "en"));
   if (sorted.length === 0) return null;
   return (
-    <details className="glass rounded-xl px-6 py-4">
-      <summary className="cursor-pointer font-medium">All {sorted.length} companies, A to Z</summary>
+    <details className="mt-16 border-y border-border py-5">
+      <summary className="cursor-pointer text-lg font-medium tracking-tight">All {sorted.length} companies, A to Z</summary>
       <ul className="mt-4 columns-2 gap-6 text-sm text-muted-foreground sm:columns-3 lg:columns-4">
         {sorted.map((c) => (
           <li key={c.slug} className="truncate py-1">

@@ -55,17 +55,18 @@ export function SheetSections({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Overall progress */}
-      <div className="glass-strong rounded-2xl p-5">
-        <div className="figure mb-2 flex justify-between text-sm">
-          <span className="text-muted-foreground">Overall progress</span>
-          <span className="font-semibold">
-            {totals.solved} / {totals.total}
-            {signedIn ? "" : " · sign in to track"}
+    <div>
+      <div className="mb-10">
+        <div className="mono mb-2.5 flex items-center gap-3 text-[13px]">
+          <span>
+            {totals.solved} of {totals.total} solved
+          </span>
+          <span aria-hidden className="leader" />
+          <span className="text-muted-foreground">
+            {signedIn ? `${Math.round((totals.solved / Math.max(1, totals.total)) * 100)}%` : "sign in to track"}
           </span>
         </div>
-        <Progress value={totals.total ? (totals.solved / totals.total) * 100 : 0} className="h-2.5" />
+        <Progress value={totals.total ? (totals.solved / totals.total) * 100 : 0} className="h-1.5" />
       </div>
 
       {sections.map((section, i) => {
@@ -74,43 +75,42 @@ export function SheetSections({
           ? Math.round((solved / section.questions.length) * 100)
           : 0;
         return (
-          <details key={section.title} className="glass group rounded-2xl" open={i === 0}>
-            <summary className="flex cursor-pointer list-none items-center gap-4 p-5 marker:hidden">
+          <details key={section.title} className="group border-t border-border last:border-b" open={i === 0}>
+            <summary className="flex cursor-pointer list-none items-center gap-4 py-5 marker:hidden">
               <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
               <div className="min-w-0 flex-1">
-                <p className="font-display font-semibold">
-                  Step {i + 1} · {section.title}
-                </p>
-                <div className="mt-2 flex items-center gap-3">
-                  <Progress value={pct} className="h-1.5 max-w-64 flex-1" />
-                  <span className="figure text-xs text-muted-foreground">
-                    {solved}/{section.questions.length}
-                  </span>
-                </div>
+                <h2 className="flex items-center gap-3 text-xl font-medium tracking-tight">
+                  {section.title}
+                  <span aria-hidden className="leader hidden sm:block" />
+                </h2>
               </div>
+              <Progress value={pct} className="hidden w-32 sm:block" />
+              <span className="mono w-14 text-right text-[13px] text-muted-foreground">
+                {solved} / {section.questions.length}
+              </span>
               {pct === 100 && (
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-lime text-lime-foreground">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-lime text-lime-foreground">
                   <Check className="size-3.5" strokeWidth={3} />
                 </span>
               )}
             </summary>
 
-            <div className="border-t border-border/60 px-3 pb-3">
+            <div className="border-t border-border pb-6">
               {section.questions.map((q) => {
                 const isSolved = solvedMap[q.id];
                 return (
                   <div
                     key={q.id}
-                    className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-accent/60"
+                    className="flip flex items-center gap-3 border-b border-border/60 px-2 py-3 last:border-0 sm:px-3"
                   >
                     <button
                       aria-label={isSolved ? `Mark ${q.title} unsolved` : `Mark ${q.title} solved`}
                       onClick={() => toggle(q)}
                       className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
+                        "relative flex size-5 shrink-0 items-center justify-center rounded-sm border transition-[background-color,border-color,transform] duration-200 before:absolute before:-inset-3 before:content-[''] active:scale-90",
                         isSolved
                           ? "border-lime bg-lime text-lime-foreground"
-                          : "border-border hover:border-foreground/40"
+                          : "border-foreground/30 hover:border-foreground"
                       )}
                     >
                       {isSolved && <Check className="size-3.5 animate-check-pop motion-reduce:animate-none" strokeWidth={3} />}
@@ -119,8 +119,8 @@ export function SheetSections({
                     <Link
                       href={`/problems/${q.slug}`}
                       className={cn(
-                        "min-w-0 flex-1 truncate text-sm font-medium hover:underline",
-                        isSolved && "text-muted-foreground line-through decoration-border"
+                        "min-w-0 flex-1 truncate font-medium",
+                        isSolved && "text-muted-foreground"
                       )}
                     >
                       {q.title}
@@ -129,7 +129,7 @@ export function SheetSections({
                     {q.isPremium && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Lock className="size-3.5 shrink-0 text-amber-500" aria-label="Premium" />
+                          <Lock className="size-3.5 shrink-0 text-medium" aria-label="Premium" />
                         </TooltipTrigger>
                         <TooltipContent>LeetCode Premium</TooltipContent>
                       </Tooltip>

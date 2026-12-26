@@ -77,7 +77,7 @@ export default async function AnalyticsPage() {
           title="No data yet"
           description="Solve a few problems and this page turns into your personal readiness report."
           action={
-            <Button asChild variant="lime" size="sm">
+            <Button asChild size="sm">
               <Link href="/problems">Start solving</Link>
             </Button>
           }
@@ -100,20 +100,20 @@ export default async function AnalyticsPage() {
       {/* Difficulty coverage */}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-lg">Difficulty coverage</CardTitle>
+          <CardTitle>Difficulty coverage</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {byDifficulty.map((d) => {
             const pct = d.total ? Math.round((d.solved / d.total) * 100) : 0;
             const color =
               d.difficulty === "EASY"
-                ? "bg-emerald-500"
+                ? "bg-easy"
                 : d.difficulty === "MEDIUM"
-                  ? "bg-amber-500"
-                  : "bg-rose-500";
+                  ? "bg-medium"
+                  : "bg-hard";
             return (
               <div key={d.difficulty}>
-                <div className="figure mb-1.5 flex justify-between text-xs">
+                <div className="mono mb-1.5 flex justify-between text-xs">
                   <span className="font-medium">
                     {d.difficulty[0] + d.difficulty.slice(1).toLowerCase()}
                   </span>
@@ -132,16 +132,16 @@ export default async function AnalyticsPage() {
         {/* Topic strength */}
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-lg">Topic strength</CardTitle>
+            <CardTitle>Topic strength</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {topicStats.map((t) => {
               const pct = t._count.questions ? Math.round((t.solved / t._count.questions) * 100) : 0;
               return (
                 <Link key={t.slug} href={`/problems?topic=${t.slug}`} className="group block">
-                  <div className="mb-1 flex justify-between text-xs">
+                  <div className="mb-1.5 flex justify-between text-sm">
                     <span className="font-medium group-hover:underline">{t.name}</span>
-                    <span className="figure text-muted-foreground">
+                    <span className="mono text-xs text-muted-foreground">
                       {t.solved}/{t._count.questions}
                     </span>
                   </div>
@@ -155,7 +155,7 @@ export default async function AnalyticsPage() {
         {/* Company readiness */}
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-lg">Company readiness</CardTitle>
+            <CardTitle>Company readiness</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {readiness.length === 0 && (
@@ -169,13 +169,13 @@ export default async function AnalyticsPage() {
                 : 0;
               return (
                 <Link key={company.slug} href={`/companies/${company.slug}`} className="group block">
-                  <div className="mb-1 flex items-center gap-2 text-xs">
+                  <div className="mb-1.5 flex items-center gap-2 text-sm">
                     <CompanyLogo slug={company.slug} name={company.name} size={18} />
                     <span className="font-medium group-hover:underline">{company.name}</span>
                     <span
                       className={cn(
-                        "figure ml-auto",
-                        pct >= 60 ? "text-lime" : pct >= 25 ? "text-amber-500" : "text-muted-foreground"
+                        "mono ml-auto text-xs",
+                        pct >= 60 ? "text-easy" : pct >= 25 ? "text-medium" : "text-muted-foreground"
                       )}
                     >
                       {solved}/{company.totalQuestions} · {pct}%

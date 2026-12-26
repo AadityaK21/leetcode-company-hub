@@ -35,7 +35,7 @@ export function ProfileCard({ name, email }: { name: string; email: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-lg">Profile</CardTitle>
+        <CardTitle>Profile</CardTitle>
         <CardDescription>{email}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-end gap-3">
