@@ -18,12 +18,47 @@ export interface Tag {
   slug: string;
 }
 
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+/** LeetCode has 100+ very narrow topics; only ones this common become filters. */
+const MIN_QUESTIONS_FOR_NEW_TOPIC = 15;
+
+const topicKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/**
+ * Link questions to topics. Topics are matched by name, because the sources
+ * disagree on slugs ("graph" and "graph-theory" are both "Graph Theory").
+ */
+export async function linkTopics(
+  prisma: PrismaClient,
+  questions: { id: string; tags: Tag[] }[]
+): Promise<{ topics: number; links: number }> {
+  const usage = new Map<string, { tag: Tag; count: number }>();
+  for (const q of questions) {
+    for (const tag of new Map(q.tags.map((t) => [topicKey(t.name), t])).values()) {
+      const seen = usage.get(topicKey(tag.name));
+      if (seen) seen.count++;
+      else usage.set(topicKey(tag.name), { tag, count: 1 });
+    }
+  }
+
+  const known = new Set((await prisma.topic.findMany()).map((t) => topicKey(t.name)));
+  await prisma.topic.createMany({
+    data: [...usage]
+      .filter(([key, { count }]) => !known.has(key) && count >= MIN_QUESTIONS_FOR_NEW_TOPIC)
+      .map(([, { tag }]) => ({ name: tag.name, slug: tag.slug })),
+    skipDuplicates: true,
+  });
+  const idByKey = new Map((await prisma.topic.findMany()).map((t) => [topicKey(t.name), t.id] as const));
+
+  const links = questions.flatMap((q) =>
+    q.tags.flatMap((tag) => {
+      const topicId = idByKey.get(topicKey(tag.name));
+      return topicId ? [{ questionId: q.id, topicId }] : [];
+    })
+  );
+  for (const batch of chunk(links, 1000)) {
+    await prisma.questionTopic.createMany({ data: batch, skipDuplicates: true });
+  }
+  return { topics: idByKey.size, links: links.length };
 }
 
 function sleep(ms: number): Promise<void> {
@@ -164,34 +199,10 @@ export async function enrichTopics(
     }
   }
 
-  // --- Upsert topics ---
-  const tagBySlug = new Map<string, Tag>();
-  for (const tags of tagMap.values()) {
-    for (const t of tags) tagBySlug.set(t.slug, { name: t.name, slug: t.slug });
-  }
-  await prisma.topic.createMany({
-    data: [...tagBySlug.values()].map((t) => ({ name: t.name, slug: t.slug })),
-    skipDuplicates: true,
-  });
-  const topicIdBySlug = new Map(
-    (await prisma.topic.findMany()).map((t) => [t.slug, t.id] as const)
-  );
+  const tagged = dbQuestions
+    .map((q) => ({ id: q.id, tags: tagMap.get(q.slug.toLowerCase()) ?? [] }))
+    .filter((q) => q.tags.length > 0);
+  const { topics, links } = await linkTopics(prisma, tagged);
 
-  // --- Rebuild question <-> topic links ---
-  const links: { questionId: string; topicId: string }[] = [];
-  let matched = 0;
-  for (const q of dbQuestions) {
-    const tags = tagMap.get(q.slug.toLowerCase());
-    if (!tags || tags.length === 0) continue;
-    matched++;
-    for (const t of tags) {
-      const tid = topicIdBySlug.get(t.slug) ?? topicIdBySlug.get(slugify(t.name));
-      if (tid) links.push({ questionId: q.id, topicId: tid });
-    }
-  }
-  for (const batch of chunk(links, 1000)) {
-    await prisma.questionTopic.createMany({ data: batch, skipDuplicates: true });
-  }
-
-  return { topics: topicIdBySlug.size, matched, links: links.length };
+  return { topics, matched: tagged.length, links };
 }

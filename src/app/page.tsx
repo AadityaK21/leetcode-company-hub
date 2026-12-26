@@ -20,7 +20,7 @@ export const revalidate = 300;
 const FAQ = [
   {
     q: "Where does the data come from?",
-    a: "Question lists per company come from the open-source snehasishroy/leetcode-companywise-interview-questions repository, refreshed from LeetCode's company tags. Each question carries a frequency score and a recency bucket (30 days to all time).",
+    a: "Question lists per company come from two public GitHub repositories, liquidslr/leetcode-company-wise-problems and snehasishroy/leetcode-companywise-interview-questions, which collect LeetCode's company tags. Each company page shows when its list was last updated. Each question carries a frequency score and a recency bucket (30 days to all time).",
   },
   {
     q: "Is this free?",
@@ -252,7 +252,7 @@ export default async function LandingPage() {
             <Link href="/companies" className="hover:text-foreground">Companies</Link>
             <Link href="/sheets" className="hover:text-foreground">Sheets</Link>
             <a
-              href="https://github.com/snehasishroy/leetcode-companywise-interview-questions"
+              href="https://github.com/liquidslr/leetcode-company-wise-problems"
               target="_blank"
               rel="noreferrer"
               className="hover:text-foreground"

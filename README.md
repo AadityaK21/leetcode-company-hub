@@ -2,7 +2,7 @@
 
 > Live at **[companyhub.fun](https://companyhub.fun)**. Case study: **[aadityakumawat.me/work/company-hub](https://aadityakumawat.me/work/company-hub/)**
 
-A production-grade interview prep platform in the spirit of **Striver's A2Z Sheet** and **NeetCode**, built around one idea: *practice what your target company actually asks.* Data comes from the open-source [snehasishroy/leetcode-companywise-interview-questions](https://github.com/snehasishroy/leetcode-companywise-interview-questions) repository (per-company CSVs with frequency + recency buckets).
+A production-grade interview prep platform in the spirit of **Striver's A2Z Sheet** and **NeetCode**, built around one idea: *practice what your target company actually asks.* Data comes from the public [liquidslr/leetcode-company-wise-problems](https://github.com/liquidslr/leetcode-company-wise-problems) repository (per-company CSVs with frequency + recency buckets); companies it doesn't cover keep their lists from [snehasishroy/leetcode-companywise-interview-questions](https://github.com/snehasishroy/leetcode-companywise-interview-questions).
 
 **Stack:** Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS + shadcn/ui-style components · Framer Motion · TanStack Query · Zustand · React Hook Form + Zod · Prisma + PostgreSQL · Auth.js v5 (Google, GitHub, email/password) · Vercel-ready.
 

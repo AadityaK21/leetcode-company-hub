@@ -1,23 +1,33 @@
 /**
- * Imports company-wise LeetCode questions from
- * https://github.com/snehasishroy/leetcode-companywise-interview-questions
+ * Imports company-wise LeetCode questions from two public GitHub repositories
+ * (see SOURCES).
  *
  * Usage: npm run db:import
+ *
+ * Each company takes its list from the last source that has one; a company in
+ * neither keeps the list it has. Nothing belonging to users is touched, and no
+ * company or question is ever deleted.
  *
  * The repo layout is one folder per company, each holding CSVs bucketed by
  * recency ("1. Thirty Days.csv" … "5. All.csv"). Two CSV schemas exist in the
  * wild and both are handled:
- *   A) DIFFICULTY,Title,Frequency,Acceptance(0–1),Link,"Topic, Topic"
+ *   A) DIFFICULTY,Title,Frequency,Acceptance(0–1, or 0–0.01),Link,"Topic, Topic"
  *   B) ID,Title,Acceptance("55.5%"),Difficulty,Frequency,Link
  */
 import AdmZip from "adm-zip";
 import { PrismaClient, Difficulty } from "@prisma/client";
-import { enrichTopics } from "./lib/leetcode-topics";
+import { COMPANY_ALIASES, COMPANY_NAMES } from "./lib/companies";
+import { enrichTopics, linkTopics } from "./lib/leetcode-topics";
 
 const prisma = new PrismaClient();
 
-const REPO = process.env.DATA_REPO ?? "snehasishroy/leetcode-companywise-interview-questions";
-const BRANCH = process.env.DATA_BRANCH ?? "master";
+/** Oldest first: a later source replaces the companies it covers. */
+const SOURCES: { repo: string; branch: string; dateInReadme?: boolean }[] = [
+  // Widest coverage. Pushed well after its data was taken; the README has the real date.
+  { repo: "snehasishroy/leetcode-companywise-interview-questions", branch: "master", dateInReadme: true },
+  // Fewer companies, updated more often.
+  { repo: "liquidslr/leetcode-company-wise-problems", branch: "main" },
+];
 
 type Bucket = "d30" | "m3" | "m6" | "y1" | "all";
 
@@ -33,6 +43,11 @@ interface ParsedQuestion {
 interface CompanyLink {
   frequency: number;
   buckets: Set<Bucket>;
+}
+
+function companySlugFrom(folder: string): string {
+  const slug = slugify(folder);
+  return COMPANY_ALIASES[slug] ?? slug;
 }
 
 function slugify(input: string): string {
@@ -103,8 +118,10 @@ function parseRow(cols: string[]): { q: ParsedQuestion; frequency: number } | nu
     difficulty = cols[0].toUpperCase();
     title = cols[1];
     frequency = parseFloat(cols[2]) || 0;
+    // Some versions divide the rate by 100 twice (58.3% as 0.00583). No real
+    // problem is accepted less than 1% of the time, so the size gives it away.
     const acc = parseFloat(cols[3]);
-    acceptance = Number.isFinite(acc) ? (acc <= 1 ? acc * 100 : acc) : null;
+    acceptance = Number.isFinite(acc) ? (acc < 0.01 ? acc * 10_000 : acc <= 1 ? acc * 100 : acc) : null;
     url = cols[4];
     topics = (cols[5] ?? "")
       .split(",")
@@ -158,15 +175,37 @@ function chunk<T>(arr: T[], size: number): T[][] {
   return out;
 }
 
-async function main() {
-  console.log(`Downloading ${REPO}@${BRANCH}…`);
-  const res = await fetch(`https://codeload.github.com/${REPO}/zip/refs/heads/${BRANCH}`);
+interface CompanyList {
+  links: Map<string, CompanyLink>; // by question slug
+  asOf: Date;
+}
+
+/** When the lists were taken, which can be weeks before they were pushed. */
+function snapshotDate(zip: AdmZip, dateInReadme?: boolean): Date {
+  const entries = zip.getEntries();
+  if (dateInReadme) {
+    const readme = entries.find((e) => /^[^/]+\/readme\.md$/i.test(e.entryName));
+    const m = readme
+      ?.getData()
+      .toString("utf8")
+      .match(/snapshot as of \**(\d{1,2})(?:st|nd|rd|th)? (\w+) (\d{4})/i);
+    const date = m && new Date(`${m[1]} ${m[2]} ${m[3]} 12:00 UTC`);
+    if (!date || Number.isNaN(date.getTime())) throw new Error("No snapshot date found in the README.");
+    return date;
+  }
+  return entries[0].header.time; // GitHub stamps every file with the commit date
+}
+
+async function readSource(
+  { repo, branch, dateInReadme }: (typeof SOURCES)[number],
+  questions: Map<string, ParsedQuestion>
+): Promise<Map<string, CompanyList>> {
+  console.log(`Downloading ${repo}@${branch}…`);
+  const res = await fetch(`https://codeload.github.com/${repo}/zip/refs/heads/${branch}`);
   if (!res.ok) throw new Error(`Download failed: ${res.status} ${res.statusText}`);
   const zip = new AdmZip(Buffer.from(await res.arrayBuffer()));
-
-  // companySlug -> questionSlug -> link data
-  const companies = new Map<string, Map<string, CompanyLink>>();
-  const questions = new Map<string, ParsedQuestion>();
+  const asOf = snapshotDate(zip, dateInReadme);
+  const companies = new Map<string, CompanyList>();
 
   const allCsvs = zip
     .getEntries()
@@ -186,11 +225,11 @@ async function main() {
     let bucket: Bucket | null = null;
     if (parts.length === 2) {
       // company/<bucketed file>.csv
-      companySlug = slugify(parts[0]);
+      companySlug = companySlugFrom(parts[0]);
       bucket = bucketFromFilename(parts[1]) ?? "all";
     } else if (parts.length === 1) {
       // flat layout: companies/<Company>.csv — treat as the "all" bucket
-      companySlug = slugify(parts[0].replace(/\.csv$/i, ""));
+      companySlug = companySlugFrom(parts[0].replace(/\.csv$/i, ""));
       bucket = "all";
     }
     if (!companySlug || !bucket) continue;
@@ -208,11 +247,12 @@ async function main() {
         existing.topics = parsed.q.topics;
       }
 
-      let links = companies.get(companySlug);
-      if (!links) {
-        links = new Map();
-        companies.set(companySlug, links);
+      let list = companies.get(companySlug);
+      if (!list) {
+        list = { links: new Map(), asOf };
+        companies.set(companySlug, list);
       }
+      const { links } = list;
       const link = links.get(parsed.q.slug) ?? { frequency: 0, buckets: new Set<Bucket>() };
       link.frequency = Math.max(link.frequency, parsed.frequency);
       link.buckets.add(bucket);
@@ -220,18 +260,18 @@ async function main() {
     }
   }
 
-  console.log(`Parsed ${companies.size} companies, ${questions.size} unique questions.`);
+  console.log(`  ${companies.size} companies, as of ${asOf.toISOString().slice(0, 10)}`);
+  return companies;
+}
 
-  // --- Topics ---
-  const topicNames = new Set<string>();
-  for (const q of questions.values()) q.topics.forEach((t) => topicNames.add(t));
-  await prisma.topic.createMany({
-    data: [...topicNames].map((name) => ({ name, slug: slugify(name) })),
-    skipDuplicates: true,
-  });
-  const topicIdBySlug = new Map(
-    (await prisma.topic.findMany()).map((t) => [t.slug, t.id] as const)
-  );
+async function main() {
+  const questions = new Map<string, ParsedQuestion>();
+  const companies = new Map<string, CompanyList>();
+  // Read every source before writing anything, so a failed download changes nothing.
+  for (const source of SOURCES) {
+    for (const [slug, list] of await readSource(source, questions)) companies.set(slug, list);
+  }
+  console.log(`Parsed ${companies.size} companies, ${questions.size} unique questions.`);
 
   // --- Questions ---
   const existingQ = new Map(
@@ -260,23 +300,17 @@ async function main() {
   console.log(`Questions in DB: ${questionIdBySlug.size} (${newQuestions.length} new).`);
 
   // --- Question ↔ Topic links ---
-  const topicLinks: { questionId: string; topicId: string }[] = [];
-  for (const q of questions.values()) {
-    const qid = questionIdBySlug.get(q.slug);
-    if (!qid) continue;
-    for (const t of q.topics) {
-      const tid = topicIdBySlug.get(slugify(t));
-      if (tid) topicLinks.push({ questionId: qid, topicId: tid });
-    }
-  }
-  for (const batch of chunk(topicLinks, 1000)) {
-    await prisma.questionTopic.createMany({ data: batch, skipDuplicates: true });
-  }
+  await linkTopics(
+    prisma,
+    [...questions.values()].flatMap((q) => {
+      const id = questionIdBySlug.get(q.slug);
+      return id ? [{ id, tags: q.topics.map((name) => ({ name, slug: slugify(name.replace(/['’]/g, "")) })) }] : [];
+    })
+  );
 
   // --- Companies + company↔question links (rebuilt each sync) ---
-  const now = new Date();
   let processed = 0;
-  for (const [companySlug, links] of companies) {
+  for (const [companySlug, { links, asOf }] of companies) {
     const stats = { easy: 0, medium: 0, hard: 0, top: 0 };
     const rows: {
       questionId: string;
@@ -314,14 +348,14 @@ async function main() {
       where: { slug: companySlug },
       create: {
         slug: companySlug,
-        name: titleCase(companySlug),
+        name: COMPANY_NAMES[companySlug] ?? titleCase(companySlug),
         logoUrl: `https://logo.clearbit.com/${companySlug.replace(/-/g, "")}.com`,
         totalQuestions: rows.length,
         easyCount: stats.easy,
         mediumCount: stats.medium,
         hardCount: stats.hard,
         topFrequency: stats.top,
-        lastSyncedAt: now,
+        lastSyncedAt: asOf,
       },
       update: {
         totalQuestions: rows.length,
@@ -329,20 +363,28 @@ async function main() {
         mediumCount: stats.medium,
         hardCount: stats.hard,
         topFrequency: stats.top,
-        lastSyncedAt: now,
+        lastSyncedAt: asOf,
       },
     });
 
-    await prisma.companyQuestion.deleteMany({ where: { companyId: company.id } });
-    for (const batch of chunk(rows, 1000)) {
-      await prisma.companyQuestion.createMany({
-        data: batch.map((r) => ({ ...r, companyId: company.id })),
-        skipDuplicates: true,
-      });
-    }
+    // All or nothing, so an interrupted import never leaves a company empty.
+    await prisma.$transaction([
+      prisma.companyQuestion.deleteMany({ where: { companyId: company.id } }),
+      ...chunk(rows, 1000).map((batch) =>
+        prisma.companyQuestion.createMany({
+          data: batch.map((r) => ({ ...r, companyId: company.id })),
+          skipDuplicates: true,
+        })
+      ),
+    ]);
 
     processed++;
     if (processed % 50 === 0) console.log(`  …${processed}/${companies.size} companies`);
+  }
+
+  // Correct spellings everywhere, including companies this source doesn't cover.
+  for (const [slug, name] of Object.entries(COMPANY_NAMES)) {
+    await prisma.company.updateMany({ where: { slug, name: { not: name } }, data: { name } });
   }
 
   console.log("Import complete.");
