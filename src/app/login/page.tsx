@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { AuthCard } from "@/components/auth/auth-card";
 
-export const metadata = { title: "Sign in — CompanyHub" };
+export const metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (

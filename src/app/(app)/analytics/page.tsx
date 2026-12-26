@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Analytics — CompanyHub" };
+export const metadata = { title: "Analytics" };
 
 export default async function AnalyticsPage() {
   const session = await auth();

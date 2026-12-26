@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { levelFromXp, formatNumber, cn } from "@/lib/utils";
 
-export const metadata = { title: "Leaderboard — CompanyHub" };
+export const metadata = { title: "Leaderboard" };
 export const revalidate = 120;
 
 export default async function LeaderboardPage() {

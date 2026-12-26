@@ -7,7 +7,11 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
-export const metadata = { title: "Study sheets — CompanyHub" };
+export const metadata = {
+  title: "LeetCode Study Sheets: Blind 75 and Topic Lists",
+  description:
+    "Free LeetCode sheets with progress tracking: Blind 75, plus dynamic programming, graphs, trees, binary search, greedy and sliding window lists built from the questions companies ask most.",
+};
 
 export default async function SheetsPage() {
   const session = await auth();

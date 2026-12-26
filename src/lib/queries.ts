@@ -59,3 +59,31 @@ export async function getCompanyTopicDistribution(companyId: string) {
   `;
   return rows.map((r) => ({ name: r.name, slug: r.slug, count: Number(r.count) }));
 }
+
+/** How many of a company's questions came up shortly before its last sync. */
+export async function getCompanyRecency(companyId: string) {
+  const [last30Days, last6Months] = await Promise.all([
+    prisma.companyQuestion.count({ where: { companyId, inLast30Days: true } }),
+    prisma.companyQuestion.count({ where: { companyId, inLast6Months: true } }),
+  ]);
+  return { last30Days, last6Months };
+}
+
+/** Companies whose question lists overlap most, relative to their size. */
+export const getSimilarCompanies = unstable_cache(
+  async (companyId: string) =>
+    prisma.$queryRaw<{ slug: string; name: string }[]>`
+      SELECT c."slug", c."name"
+      FROM "CompanyQuestion" mine
+      JOIN "CompanyQuestion" theirs
+        ON theirs."questionId" = mine."questionId" AND theirs."companyId" <> mine."companyId"
+      JOIN "Company" c ON c."id" = theirs."companyId"
+      JOIN "Company" me ON me."id" = mine."companyId"
+      WHERE mine."companyId" = ${companyId}
+      GROUP BY c."id", me."id"
+      ORDER BY COUNT(*)::float / (me."totalQuestions" + c."totalQuestions" - COUNT(*)) DESC, c."totalQuestions" DESC
+      LIMIT 10
+    `,
+  ["similar-companies"],
+  { revalidate: 86_400 }
+);

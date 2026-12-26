@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { PageHeader } from "@/components/shared/page-header";
 import { RevisionQueue } from "@/components/revisions/revision-queue";
 
-export const metadata = { title: "Revisions — CompanyHub" };
+export const metadata = { title: "Revisions" };
 
 export default async function RevisionsPage() {
   const session = await auth();

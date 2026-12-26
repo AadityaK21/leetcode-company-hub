@@ -145,6 +145,28 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
           )}
         </>
       )}
+
+      <CompanyIndex companies={companies} />
     </div>
   );
 }
+
+/** Every company as a plain link: quick to scan, and reachable by search engines. */
+const CompanyIndex = React.memo(function CompanyIndex({ companies }: { companies: CompanyCardData[] }) {
+  const sorted = [...companies].sort((a, b) => a.name.localeCompare(b.name, "en"));
+  if (sorted.length === 0) return null;
+  return (
+    <details className="glass rounded-2xl px-6 py-4">
+      <summary className="cursor-pointer font-medium">All {sorted.length} companies, A to Z</summary>
+      <ul className="mt-4 columns-2 gap-6 text-sm text-muted-foreground sm:columns-3 lg:columns-4">
+        {sorted.map((c) => (
+          <li key={c.slug} className="truncate py-1">
+            <a href={`/companies/${c.slug}`} className="hover:text-foreground hover:underline">
+              {c.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+});

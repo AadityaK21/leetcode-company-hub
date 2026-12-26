@@ -1,7 +1,10 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { countLabel } from "@/lib/site";
+import { BreadcrumbJsonLd } from "@/components/shared/json-ld";
 import { PageHeader } from "@/components/shared/page-header";
 import { SheetSections, type SheetSection } from "@/components/sheets/sheet-sections";
 
@@ -9,18 +12,8 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const sheet = await prisma.studySheet.findUnique({ where: { slug }, select: { title: true } });
-  return { title: sheet ? `${sheet.title} — CompanyHub` : "Sheet — CompanyHub" };
-}
-
-export default async function SheetPage({ params }: Props) {
-  const { slug } = await params;
-  const session = await auth();
-  const userId = session?.user?.id ?? null;
-
-  const sheet = await prisma.studySheet.findUnique({
+const getSheet = cache((slug: string) =>
+  prisma.studySheet.findUnique({
     where: { slug },
     include: {
       questions: {
@@ -28,7 +21,27 @@ export default async function SheetPage({ params }: Props) {
         include: { question: true },
       },
     },
-  });
+  })
+);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const sheet = await getSheet(slug);
+  if (!sheet) notFound();
+  return {
+    title: `${sheet.title}: ${countLabel(sheet.questions.length, "LeetCode Question")}`,
+    description: [sheet.description, "Tick off each question as you solve it and track your progress, free."]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
+
+export default async function SheetPage({ params }: Props) {
+  const { slug } = await params;
+  const session = await auth();
+  const userId = session?.user?.id ?? null;
+
+  const sheet = await getSheet(slug);
   if (!sheet) notFound();
 
   const questionIds = sheet.questions.map((sq) => sq.questionId);
@@ -59,6 +72,12 @@ export default async function SheetPage({ params }: Props) {
 
   return (
     <div>
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Study sheets", path: "/sheets" },
+          { name: sheet.title, path: `/sheets/${sheet.slug}` },
+        ]}
+      />
       <PageHeader
         eyebrow="Study sheet"
         title={sheet.title}

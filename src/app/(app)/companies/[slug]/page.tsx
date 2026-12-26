@@ -1,61 +1,88 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCompanyTopicDistribution } from "@/lib/queries";
+import { getInitialQuestions } from "@/lib/question-list";
+import { pageLabel, parseQuestionFilters, questionListCanonical, type QuestionSearchParams } from "@/lib/question-filters";
+import { countLabel, levelsLabel, listLabel } from "@/lib/site";
 import { CompanyLogo } from "@/components/shared/company-logo";
+import { BreadcrumbJsonLd } from "@/components/shared/json-ld";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
 import { QuestionTable } from "@/components/questions/question-table";
+import { CompanySummary } from "@/components/companies/company-summary";
 import { CompanyBookmarkButton } from "@/components/companies/company-bookmark-button";
 import { RandomPickButton } from "@/components/questions/random-pick-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/utils";
 
 interface Props {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{
-    topic?: string;
-    q?: string;
-    difficulty?: string;
-    status?: string;
-    recency?: string;
-    sort?: string;
-    order?: string;
-    page?: string;
-  }>;
+  searchParams: Promise<QuestionSearchParams>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+const getCompany = cache((slug: string) => prisma.company.findUnique({ where: { slug } }));
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const company = await prisma.company.findUnique({ where: { slug }, select: { name: true } });
-  return { title: company ? `${company.name} interview questions — CompanyHub` : "Company — CompanyHub" };
+  const company = await getCompany(slug);
+  if (!company) notFound();
+
+  const [topics, sp] = await Promise.all([getCompanyTopicDistribution(company.id), searchParams]);
+  const filters = parseQuestionFilters(sp);
+  const { name, totalQuestions: total } = company;
+  const path = questionListCanonical(`/companies/${slug}`, filters);
+  return {
+    title: `${name} LeetCode Questions${total >= 10 ? `: ${total.toLocaleString("en-US")} Ranked by Frequency` : ""}${pageLabel(path, filters)}`,
+    description: [
+      `${countLabel(total, "LeetCode question")} asked at ${name}, ranked by frequency: ${levelsLabel(company)}.`,
+      topics.length > 0 && `Top topics: ${listLabel(topics.slice(0, 3).map((t) => t.name))}.`,
+      "Free, with progress tracking.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    alternates: { canonical: path },
+    openGraph: { type: "website", siteName: "CompanyHub", url: path },
+  };
 }
 
 export default async function CompanyPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const sp = await searchParams;
-
-  const company = await prisma.company.findUnique({ where: { slug } });
+  const company = await getCompany(slug);
   if (!company) notFound();
 
-  const topics = await getCompanyTopicDistribution(company.id);
+  const [sp, session] = await Promise.all([searchParams, auth()]);
+  const filters = parseQuestionFilters(sp);
+  const [topics, initialQuestions] = await Promise.all([
+    getCompanyTopicDistribution(company.id),
+    getInitialQuestions(filters, session?.user?.id ?? null, company.slug),
+  ]);
   const maxTopic = Math.max(1, ...topics.map((t) => t.count));
 
   return (
     <div className="space-y-8">
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Companies", path: "/companies" },
+          { name: company.name, path: `/companies/${company.slug}` },
+        ]}
+      />
       {/* Header */}
       <div className="glass-strong rounded-3xl p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-4">
           <CompanyLogo name={company.name} logoUrl={company.logoUrl} size={56} />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-3xl font-semibold tracking-tight">{company.name}</h1>
+          <div className="min-w-52 flex-1">
+            <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+              {company.name} LeetCode questions
+            </h1>
             <p className="figure mt-1 text-sm text-muted-foreground">
-              {formatNumber(company.totalQuestions)} tagged questions
-              {company.lastSyncedAt && ` · synced ${company.lastSyncedAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+              {countLabel(company.totalQuestions, "question")}
+              {company.lastSyncedAt && ` · updated ${company.lastSyncedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <RandomPickButton company={company.slug} />
             <CompanyBookmarkButton companyId={company.id} />
             <Button asChild variant="outline" size="sm">
@@ -114,18 +141,12 @@ export default async function CompanyPage({ params, searchParams }: Props) {
       <QuestionTable
         company={company.slug}
         showRecency
-        initialTopic={sp.topic}
         topicOptions={topics}
-        initialFilters={{
-          q: sp.q,
-          difficulty: sp.difficulty,
-          status: sp.status,
-          recency: sp.recency,
-          sort: sp.sort,
-          order: sp.order,
-          page: sp.page,
-        }}
+        initialFilters={filters}
+        initialQuestions={initialQuestions}
       />
+
+      <CompanySummary company={company} topics={topics} />
     </div>
   );
 }

@@ -11,7 +11,9 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
 import { AnimatedNumber } from "@/components/shared/animated-number";
+import { JsonLd } from "@/components/shared/json-ld";
 import { prisma } from "@/lib/prisma";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
 
@@ -56,6 +58,7 @@ export default async function LandingPage() {
 
   return (
     <div className="min-h-dvh">
+      <JsonLd data={{ "@type": "WebSite", name: "CompanyHub", alternateName: "companyhub.fun", url: `${SITE_URL}/` }} />
       {/* Marketing navbar */}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
         <div className="container flex h-16 items-center justify-between">

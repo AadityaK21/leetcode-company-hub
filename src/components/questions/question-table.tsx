@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowUpDown,
@@ -40,103 +41,46 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { TopicChipFilter, type TopicChipOption } from "@/components/questions/topic-chip-filter";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useQuestionMutations } from "@/components/questions/use-question-mutations";
-import type { Difficulty } from "@prisma/client";
-
-export interface QuestionRow {
-  id: string;
-  slug: string;
-  title: string;
-  difficulty: Difficulty;
-  acceptance: number | null;
-  isPremium: boolean;
-  leetcodeUrl: string;
-  topics: string[];
-  frequency: number | null;
-  companiesCount: number;
-  user: { status: string; verified: boolean; bookmarked: boolean; hasNote: boolean; revision: string | null } | null;
-}
-
-interface QuestionsResponse {
-  rows: QuestionRow[];
-  total: number;
-  page: number;
-  pageCount: number;
-}
-
-/** Filter values read from the URL on load, so a reload restores the view. */
-export interface QuestionTableFilters {
-  q?: string;
-  difficulty?: string;
-  status?: string;
-  recency?: string;
-  sort?: string;
-  order?: string;
-  page?: string;
-}
+import {
+  DIFFICULTIES,
+  RECENCY,
+  STATUSES,
+  questionFiltersToQuery,
+  type QuestionFilters,
+  type QuestionRow,
+  type QuestionsResponse,
+  type SortKey,
+} from "@/lib/question-filters";
 
 interface Props {
   company?: string;
   sheet?: string;
-  /** Comma-separated topic slugs to pre-select (e.g. from a ?topic= deep link). */
-  initialTopic?: string;
   showRecency?: boolean;
   /** When provided, renders the multi-select topic chip row above the table. */
   topicOptions?: TopicChipOption[];
-  /** Initial filter values (from the page's search params). */
-  initialFilters?: QuestionTableFilters;
-}
-
-const DIFFICULTIES = ["", "EASY", "MEDIUM", "HARD"] as const;
-const STATUSES = [
-  { value: "", label: "Any status" },
-  { value: "TODO", label: "To do" },
-  { value: "ATTEMPTED", label: "Attempted" },
-  { value: "SOLVED", label: "Solved" },
-  { value: "MASTERED", label: "Mastered" },
-  { value: "BOOKMARKED", label: "Bookmarked" },
-] as const;
-const RECENCY = [
-  { value: "", label: "All time" },
-  { value: "30d", label: "30 days" },
-  { value: "3m", label: "3 months" },
-  { value: "6m", label: "6 months" },
-  { value: "1y", label: "1 year" },
-] as const;
-
-const STATUS_VALUES: readonly string[] = STATUSES.map((s) => s.value);
-const RECENCY_VALUES: readonly string[] = RECENCY.map((r) => r.value);
-const SORTS = ["frequency", "acceptance", "difficulty", "title"] as const;
-type SortKey = (typeof SORTS)[number];
-
-/** Return `value` only if it's in the allowed set, else the fallback. */
-function pick(allowed: readonly string[], value: string | undefined, fallback: string): string {
-  return value && allowed.includes(value) ? value : fallback;
+  /** Filters read from the URL, so a reload restores the view. */
+  initialFilters: QuestionFilters;
+  /** Rows for `initialFilters`, loaded on the server so they are in the HTML. */
+  initialQuestions?: { data: QuestionsResponse; loadedAt: number };
 }
 
 export function QuestionTable({
   company,
   sheet,
-  initialTopic,
   showRecency,
   topicOptions,
-  initialFilters,
+  initialFilters: f0,
+  initialQuestions,
 }: Props) {
-  const f0 = initialFilters ?? {};
-  const [q, setQ] = React.useState(f0.q ?? "");
-  const [difficulty, setDifficulty] = React.useState(pick(DIFFICULTIES, f0.difficulty, ""));
-  const [status, setStatus] = React.useState(pick(STATUS_VALUES, f0.status, ""));
-  const [recency, setRecency] = React.useState(pick(RECENCY_VALUES, f0.recency, ""));
-  const [topics, setTopics] = React.useState<string[]>(
-    initialTopic ? initialTopic.split(",").filter(Boolean) : []
-  );
-  const [sort, setSort] = React.useState<SortKey>(
-    (SORTS as readonly string[]).includes(f0.sort ?? "") ? (f0.sort as SortKey) : "frequency"
-  );
-  const [order, setOrder] = React.useState<"asc" | "desc">(f0.order === "asc" ? "asc" : "desc");
-  const [page, setPage] = React.useState(() => {
-    const n = Number(f0.page);
-    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
-  });
+  const [q, setQ] = React.useState(f0.q);
+  const [difficulty, setDifficulty] = React.useState(f0.difficulty);
+  const [status, setStatus] = React.useState(f0.status);
+  const [recency, setRecency] = React.useState(f0.recency);
+  const [topics, setTopics] = React.useState(f0.topics);
+  const [sort, setSort] = React.useState<SortKey>(f0.sort);
+  const [order, setOrder] = React.useState(f0.order);
+  const [page, setPage] = React.useState(f0.page);
+  const pathname = usePathname();
   const debouncedQ = useDebounce(q, 300);
 
   const params = new URLSearchParams();
@@ -153,29 +97,25 @@ export function QuestionTable({
 
   // Mirror the active filters in the URL (silently, no navigation/scroll) so a
   // full page reload restores exactly what the user was looking at.
+  const query = (p: number) =>
+    questionFiltersToQuery({ q: debouncedQ, difficulty, status, recency, topics, sort, order, page: p });
+  const currentQuery = query(page);
   React.useEffect(() => {
-    const sp = new URLSearchParams();
-    if (topics.length) sp.set("topic", topics.join(","));
-    if (debouncedQ) sp.set("q", debouncedQ);
-    if (difficulty) sp.set("difficulty", difficulty);
-    if (status) sp.set("status", status);
-    if (recency) sp.set("recency", recency);
-    if (sort !== "frequency") sp.set("sort", sort);
-    if (order !== "desc") sp.set("order", order);
-    if (page > 1) sp.set("page", String(page));
-    const qs = sp.toString();
-    const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-    window.history.replaceState(null, "", url);
-  }, [topics, debouncedQ, difficulty, status, recency, sort, order, page]);
+    window.history.replaceState(null, "", currentQuery ? `${pathname}?${currentQuery}` : pathname);
+  }, [currentQuery, pathname]);
 
+  const key = params.toString();
+  const [initialKey] = React.useState(key);
   const { data, isLoading, isError, refetch } = useQuery<QuestionsResponse>({
-    queryKey: ["questions", params.toString()],
+    queryKey: ["questions", key],
     queryFn: async () => {
-      const res = await fetch(`/api/questions?${params}`);
+      const res = await fetch(`/api/questions?${key}`);
       if (!res.ok) throw new Error("Failed to load questions");
       return res.json();
     },
     placeholderData: keepPreviousData,
+    initialData: key === initialKey ? initialQuestions?.data : undefined,
+    initialDataUpdatedAt: initialQuestions?.loadedAt,
   });
 
   // The current data source ships no topic tags — hide the column when empty.
@@ -183,6 +123,19 @@ export function QuestionTable({
     () => (data?.rows ?? []).some((r) => r.topics.length > 0),
     [data]
   );
+
+  // Real links, so search engines can reach every page; clicks stay in place.
+  function pageLink(p: number) {
+    const qs = query(p);
+    return {
+      href: qs ? `${pathname}?${qs}` : pathname,
+      onClick: (e: React.MouseEvent) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        setPage(p);
+      },
+    };
+  }
 
   function toggleSort(next: SortKey) {
     if (sort === next) setOrder(order === "desc" ? "asc" : "desc");
@@ -310,17 +263,20 @@ export function QuestionTable({
             Page {data.page} of {data.pageCount}
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft /> Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= data.pageCount}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next <ChevronRight />
-            </Button>
+            {page > 1 ? (
+              <Button asChild variant="outline" size="sm">
+                <a {...pageLink(page - 1)}><ChevronLeft /> Previous</a>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" disabled><ChevronLeft /> Previous</Button>
+            )}
+            {page < data.pageCount ? (
+              <Button asChild variant="outline" size="sm">
+                <a {...pageLink(page + 1)}>Next <ChevronRight /></a>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" disabled>Next <ChevronRight /></Button>
+            )}
           </div>
         </div>
       )}
@@ -428,7 +384,9 @@ function Row({
           {row.user?.status === "MASTERED" && <Badge variant="lime">Mastered</Badge>}
         </div>
         <p className="figure mt-0.5 text-xs text-muted-foreground">
-          asked by {row.companiesCount} {row.companiesCount === 1 ? "company" : "companies"}
+          <Link href={`/problems/${row.slug}`} prefetch={false} className="hover:text-foreground hover:underline">
+            asked by {row.companiesCount} {row.companiesCount === 1 ? "company" : "companies"}
+          </Link>
         </p>
       </td>
 

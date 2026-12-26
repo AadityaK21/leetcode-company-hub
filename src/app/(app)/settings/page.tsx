@@ -10,7 +10,7 @@ import { ProfileCard } from "@/components/settings/profile-card";
 import { ConnectedAccounts } from "@/components/settings/connected-accounts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const metadata = { title: "Settings — CompanyHub" };
+export const metadata = { title: "Settings" };
 
 const EVENT_META: Record<string, { icon: typeof LogIn; label: string }> = {
   login: { icon: LogIn, label: "Signed in" },

@@ -10,7 +10,7 @@ import { CompanyLogo } from "@/components/shared/company-logo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-export const metadata = { title: "Bookmarks — CompanyHub" };
+export const metadata = { title: "Bookmarks" };
 
 export default async function BookmarksPage() {
   const session = await auth();

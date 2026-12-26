@@ -34,6 +34,10 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // Send these crawlers a finished <head> (title, description, address) instead of
+  // streaming it in later. This is Next's own list, plus Googlebot.
+  htmlLimitedBots:
+    /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "logo.clearbit.com" },

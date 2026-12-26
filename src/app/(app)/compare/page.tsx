@@ -11,7 +11,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/utils";
 
-export const metadata = { title: "Compare companies — CompanyHub" };
+export const metadata = {
+  title: "Compare LeetCode Questions Between Companies",
+  description:
+    "Pick two or three companies and see the LeetCode questions they have in common, ranked by how often each company asks them.",
+};
 
 const MAX_ROWS = 60;
 
