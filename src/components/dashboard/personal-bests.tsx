@@ -1,13 +1,14 @@
 import { Award, CalendarDays, Flame, Lightbulb } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PersonalBests as Bests } from "@/lib/insights";
+import { countLabel } from "@/lib/site";
 
 export function PersonalBests({ bests }: { bests: Bests }) {
   const rows = [
     {
       icon: Flame,
       label: "Longest streak",
-      value: bests.bestStreak > 0 ? `${bests.bestStreak} days` : "—",
+      value: bests.bestStreak > 0 ? countLabel(bests.bestStreak, "day") : "—",
     },
     {
       icon: Award,

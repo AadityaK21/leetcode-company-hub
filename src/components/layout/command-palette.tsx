@@ -197,7 +197,7 @@ export function CommandPalette() {
     <Dialog open={commandOpen} onOpenChange={onOpenChange}>
       <DialogContent
         hideClose
-        className="top-3 w-[calc(100%-1.5rem)] max-w-2xl translate-y-0 gap-0 overflow-hidden rounded-3xl p-0 sm:top-[11vh]"
+        className="bottom-auto top-3 max-w-2xl gap-0 overflow-hidden p-0 sm:top-[11vh]"
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">Find a company, question, topic or page</DialogDescription>
@@ -232,7 +232,7 @@ export function CommandPalette() {
               </Command.Empty>
 
               {!term && recent.length > 0 && (
-                <Group heading="Recent" enter={0} columns="sm:grid-cols-3">
+                <Group heading="Recent" columns="sm:grid-cols-3">
                   {recent.map((r) => (
                     <Item key={r.kind + r.slug} value={`recent-${r.kind}-${r.slug}`} onSelect={() => pick(r)}>
                       {r.kind === "company" ? (
@@ -247,7 +247,7 @@ export function CommandPalette() {
               )}
 
               {!term && (
-                <Group heading="Popular companies" enter={1} columns="grid-cols-3 sm:grid-cols-6">
+                <Group heading="Popular companies" columns="grid-cols-3 sm:grid-cols-6">
                   {POPULAR.map((c) => (
                     <Item
                       key={c.slug}
@@ -320,7 +320,7 @@ export function CommandPalette() {
               )}
 
               {pages.length > 0 && (
-                <Group heading="Go to" enter={term ? undefined : 2} columns={term ? undefined : "grid-cols-2 sm:grid-cols-3"}>
+                <Group heading="Go to" columns={term ? undefined : "grid-cols-2 sm:grid-cols-3"}>
                   {pages.map((n) => (
                     <Item key={n.href} value={`page-${n.href}`} onSelect={() => go(n.href)}>
                       <n.icon className={ICON} />
@@ -398,21 +398,17 @@ function Match({ text, term }: { text: string; term: string }) {
 function Group({
   heading,
   columns,
-  enter,
   children,
 }: {
   heading: string;
   /** Grid columns, when the items sit side by side. */
   columns?: string;
-  /** Its turn to appear when the window opens. */
-  enter?: number;
   children: React.ReactNode;
 }) {
   return (
     <Command.Group
       heading={<span className="block px-3 pb-1.5 pt-2 text-[13px] text-muted-foreground">{heading}</span>}
-      className={cn("[&:not(:first-of-type)]:mt-2", enter !== undefined && "card-enter")}
-      style={enter !== undefined ? { animationDelay: `${enter * 55}ms` } : undefined}
+      className="[&:not(:first-of-type)]:mt-2"
     >
       <div className={cn(columns && "grid", columns)}>{children}</div>
     </Command.Group>

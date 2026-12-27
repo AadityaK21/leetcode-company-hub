@@ -1,4 +1,6 @@
+import { PRACTICE } from "@/lib/gamification";
 import { prisma } from "@/lib/prisma";
+import { visitorDay } from "@/lib/visitor-day";
 
 export interface PersonalBests {
   bestStreak: number;
@@ -15,8 +17,8 @@ export interface PersonalBests {
 export async function getPersonalBests(userId: string): Promise<PersonalBests> {
   const [activities, user, easy, medium, hard] = await Promise.all([
     prisma.activity.findMany({
-      where: { userId, type: "solved" },
-      select: { createdAt: true },
+      where: { userId, type: { in: PRACTICE } },
+      select: { type: true, createdAt: true },
     }),
     prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
     countSolvedByDifficulty(userId, "EASY"),
@@ -24,11 +26,14 @@ export async function getPersonalBests(userId: string): Promise<PersonalBests> {
     countSolvedByDifficulty(userId, "HARD"),
   ]);
 
-  // Solves per UTC day.
+  // Solves per day.
+  const dayOf = await visitorDay();
   const counts: Record<string, number> = {};
+  const practised = new Set<string>();
   for (const a of activities) {
-    const key = a.createdAt.toISOString().slice(0, 10);
-    counts[key] = (counts[key] ?? 0) + 1;
+    const key = dayOf(a.createdAt);
+    practised.add(key);
+    if (a.type === "solved") counts[key] = (counts[key] ?? 0) + 1;
   }
 
   // Best single day.
@@ -38,7 +43,7 @@ export async function getPersonalBests(userId: string): Promise<PersonalBests> {
   }
 
   // Best (longest-ever) streak: walk sorted unique days.
-  const days = Object.keys(counts).sort();
+  const days = [...practised].sort();
   let bestStreak = 0;
   let run = 0;
   let prev: string | null = null;

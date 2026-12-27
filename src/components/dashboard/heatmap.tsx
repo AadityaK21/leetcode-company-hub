@@ -3,12 +3,11 @@ import { cn } from "@/lib/utils";
 /**
  * GitHub-style activity heatmap. Pure server component — a CSS grid of
  * day cells across the last 26 weeks, shaded by solve count.
- * All dates are handled in UTC to match the activity keys.
+ * `today` and the keys of `counts` are the visitor's own days, like "2026-12-27".
  */
-export function Heatmap({ counts }: { counts: Record<string, number> }) {
+export function Heatmap({ counts, today: day }: { counts: Record<string, number>; today: string }) {
   const weeks = 26;
-  const now = new Date();
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const today = new Date(`${day}T00:00:00Z`);
 
   // Start on the Sunday `weeks` back.
   const start = new Date(today);

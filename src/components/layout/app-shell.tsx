@@ -193,7 +193,7 @@ export function AppShell({
       </nav>
 
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-        <DialogContent className="bottom-0 top-auto max-w-none translate-y-0 rounded-b-none px-3 pb-8 duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom">
+        <DialogContent className="window-sheet top-auto w-full max-w-none rounded-b-none px-3 pb-8">
           <DialogHeader className="px-3">
             <DialogTitle className="headline text-2xl">More</DialogTitle>
           </DialogHeader>

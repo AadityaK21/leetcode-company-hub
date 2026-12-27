@@ -2,49 +2,63 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CompanyLogo } from "@/components/shared/company-logo";
-
-export interface CompareCompanyOption {
-  slug: string;
-  name: string;
-  totalQuestions: number;
-}
+import type { CompanyMatch } from "@/components/shared/company-picker";
+import { useDebounce } from "@/hooks/use-debounce";
 
 const MAX = 3;
 
 /** Chip-based picker; selection lives in the URL so results are shareable. */
 export function CompareBuilder({
-  options,
-  selected,
+  popular,
+  chosen,
 }: {
-  options: CompareCompanyOption[];
-  selected: string[];
+  /** Suggested until you type. */
+  popular: CompanyMatch[];
+  chosen: CompanyMatch[];
 }) {
   const router = useRouter();
   const [query, setQuery] = React.useState("");
+  const [pending, startTransition] = React.useTransition();
+  const [, nudge] = React.useState(0);
+
+  // React 19 can miss an answer that arrives within a few milliseconds, and then the page never
+  // changes. Any update makes it look again, so give it one now and then until the change is in.
+  React.useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => nudge((n) => n + 1), 100);
+    return () => clearInterval(timer);
+  }, [pending]);
+
+  const typed = query.trim();
+  const term = useDebounce(typed, 150);
+  const selected = chosen.map((c) => c.slug);
+
+  const { data: matches, isPlaceholderData } = useQuery<CompanyMatch[]>({
+    queryKey: ["company-search", term],
+    queryFn: async () => {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`);
+      if (!res.ok) throw new Error("Search failed");
+      return (await res.json()).companies;
+    },
+    enabled: term.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
 
   function apply(slugs: string[]) {
     const params = new URLSearchParams();
     slugs.forEach((s) => params.append("c", s));
-    router.push(slugs.length ? `/compare?${params}` : "/compare");
+    startTransition(() => router.push(slugs.length ? `/compare?${params}` : "/compare"));
   }
 
-  const chosen = selected
-    .map((slug) => options.find((o) => o.slug === slug))
-    .filter(Boolean) as CompareCompanyOption[];
-
-  const suggestions = options
-    .filter(
-      (o) =>
-        !selected.includes(o.slug) &&
-        o.name.toLowerCase().includes(query.trim().toLowerCase())
-    )
-    .slice(0, 8);
+  const suggestions = (typed && matches ? matches : popular).filter((c) => !selected.includes(c.slug)).slice(0, 8);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" aria-busy={pending}>
       {/* Selected chips */}
       <div className="flex flex-wrap items-center gap-2">
         {chosen.map((c) => (
@@ -84,6 +98,9 @@ export function CompareBuilder({
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
+            {typed && term === typed && matches && !isPlaceholderData && suggestions.length === 0 && (
+              <p className="px-1 py-1 text-sm text-muted-foreground">No other company matches “{typed}”.</p>
+            )}
             {suggestions.map((o) => (
               <button
                 key={o.slug}

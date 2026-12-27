@@ -10,6 +10,12 @@ export const isDate = (s: unknown): s is string =>
 export const addDays = (date: string, n: number) => new Date(parse(date) + n * DAY).toISOString().slice(0, 10);
 export const daysBetween = (from: string, to: string) => Math.round((parse(to) - parse(from)) / DAY);
 
+/** Today where the browser is. */
+export function localToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 export function formatDate(date: string, options: Intl.DateTimeFormatOptions): string {
   return new Date(parse(date)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 }

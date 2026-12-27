@@ -9,7 +9,9 @@ import rain from "@/assets/rain.jpg";
 import { ArrowLink } from "@/components/landing/arrow-link";
 import { CompanySearch } from "@/components/landing/company-search";
 import { PlanPreview } from "@/components/landing/plan-preview";
-import { ScrollText } from "@/components/landing/scroll-text";
+import { Letters } from "@/components/landing/letters";
+import { PlayInView } from "@/components/landing/play-in-view";
+import { Story } from "@/components/landing/story";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Logo } from "@/components/logo";
 import { CompanyLogo } from "@/components/shared/company-logo";
@@ -89,6 +91,7 @@ export default async function LandingPage() {
     <div className={`${archivo.variable} landing min-h-dvh`}>
       <JsonLd data={{ "@type": "WebSite", name: "CompanyHub", alternateName: "companyhub.fun", url: `${SITE_URL}/` }} />
       <SiteHeader />
+      <PlayInView />
 
       <div className="relative bg-black text-white">
         <section className="hero-stage relative h-svh min-h-[600px] overflow-clip">
@@ -138,41 +141,38 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section className="story relative bg-black" aria-label="What CompanyHub does">
-          <div className="story-stage">
-            <p className="headline max-w-[13ch] text-balance px-5 text-[clamp(2.5rem,5.6vw,5.75rem)]">
-              <ScrollText enter={[-8, 9]} leave={[15, 20]}>
-                LeetCode has thousands of questions.
-              </ScrollText>
-            </p>
-            <p className="headline flex w-full max-w-7xl flex-col items-center justify-between gap-2 text-[clamp(4.5rem,13vw,13rem)] sm:flex-row sm:gap-0">
+        <Story
+          label="What CompanyHub does"
+          beats={[
+            <p key="many" className="headline max-w-[13ch] text-balance px-5 text-[clamp(2.5rem,5.6vw,5.75rem)]">
+              <Letters>LeetCode has thousands of questions.</Letters>
+            </p>,
+            <p
+              key="guess"
+              className="headline flex w-full max-w-7xl flex-col items-center justify-between gap-2 text-[clamp(4.5rem,13vw,13rem)] sm:flex-row sm:gap-0"
+            >
               <span className="sm:w-[42%] sm:text-right">
-                <ScrollText heavy enter={[20, 26]} leave={[38, 42]}>
-                  Guess
-                </ScrollText>
+                <Letters heavy>Guess</Letters>
               </span>
-              <span className="text-[clamp(1.75rem,3.4vw,3.4rem)]">
-                <ScrollText enter={[25, 28]} leave={[37, 40]}>
-                  or
-                </ScrollText>
+              <span className="text-[clamp(1.75rem,3.4vw,3.4rem)] [--late:350ms]">
+                <Letters>or</Letters>
               </span>
-              <span className="sm:w-[42%] sm:text-left">
-                <ScrollText heavy enter={[27, 33]} leave={[39, 43]}>
-                  know
-                </ScrollText>
+              <span className="[--late:500ms] sm:w-[42%] sm:text-left">
+                <Letters heavy>know</Letters>
               </span>
-            </p>
-            <p className="headline max-w-[16ch] text-balance px-5 text-[clamp(2.5rem,5.6vw,5.75rem)]">
-              <ScrollText enter={[42, 54]} leave={[59, 63]}>
-                What does your company actually ask?
-              </ScrollText>
-            </p>
-            <div className="story-end">
+            </p>,
+            <p key="ask" className="headline max-w-[16ch] text-balance px-5 text-[clamp(2.5rem,5.6vw,5.75rem)]">
+              <Letters>What does your company actually ask?</Letters>
+            </p>,
+            <div key="name" className="story-end">
               <div className="story-photo absolute inset-0 overflow-clip">
                 <Image
                   src={deep}
                   alt=""
                   fill
+                  // Hidden behind its mask it would never count as "near", so lazy loading comes too late.
+                  loading="eager"
+                  fetchPriority="low"
                   quality={85}
                   sizes="(max-width: 640px) 67vh, max(100vw, 134vh)"
                   placeholder="blur"
@@ -185,16 +185,16 @@ export default async function LandingPage() {
               <p className="story-facts relative mt-8 max-w-xl text-balance px-6 text-lg font-medium leading-snug sm:mt-12 sm:text-2xl">
                 {companyCount} companies and {questionCount} questions, ranked by how often each one is asked.
               </p>
-            </div>
-          </div>
-        </section>
+            </div>,
+          ]}
+        />
       </div>
 
       <main className="relative bg-background">
         <section className="grid grid-cols-1 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-36">
           <div className="lg:sticky lg:top-32 lg:self-start">
             <h2 className="fill headline max-w-lg text-5xl sm:text-6xl">
-              <ScrollText enter={[8, 42]}>Start with who’s interviewing you</ScrollText>
+              <Letters>Start with who’s interviewing you</Letters>
             </h2>
             <p className="mt-6 max-w-md text-lg text-muted-foreground">
               Every list is ranked by frequency and shows the date it was last updated, so you know how fresh it is.
@@ -230,7 +230,7 @@ export default async function LandingPage() {
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
             <div className="reveal">
               <h2 className="fill headline max-w-lg text-5xl sm:text-6xl">
-              <ScrollText enter={[8, 42]}>Plan back from the interview date</ScrollText>
+              <Letters>Plan back from the interview date</Letters>
             </h2>
               <p className="mt-6 max-w-md text-lg text-muted-foreground">
                 You won&apos;t finish the whole list, and you don&apos;t need to. The shape here is one
@@ -255,7 +255,7 @@ export default async function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-black/35" />
           <div className="relative flex min-h-[85svh] flex-col justify-between gap-24 px-5 py-20 sm:px-8 lg:py-28">
             <h2 className="fill headline max-w-4xl text-[clamp(3rem,8vw,7.5rem)]">
-              <ScrollText enter={[10, 45]}>Then make it stick.</ScrollText>
+              <Letters>Then make it stick.</Letters>
             </h2>
             <ul className="grid grid-cols-1 gap-10 md:grid-cols-3">
               {TOOLS.map((t) => (
@@ -276,7 +276,7 @@ export default async function LandingPage() {
         <section className="grid grid-cols-1 gap-16 px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-36">
           <div>
             <h2 className="fill headline max-w-xl text-4xl sm:text-5xl">
-              <ScrollText enter={[8, 38]}>Asked by the most companies</ScrollText>
+              <Letters>Asked by the most companies</Letters>
             </h2>
             <ol className="mt-10 border-t border-border">
               {trending.map((q) => (
@@ -295,7 +295,7 @@ export default async function LandingPage() {
           </div>
           <div>
             <h2 className="fill headline text-4xl sm:text-5xl">
-              <ScrollText enter={[8, 38]}>Study sheets</ScrollText>
+              <Letters>Study sheets</Letters>
             </h2>
             <ul className="mt-10 border-t border-border">
               {sheets.map((s) => (
@@ -303,7 +303,7 @@ export default async function LandingPage() {
                   <Link href={`/sheets/${s.slug}`} className="flip flex items-center gap-4 px-2 py-4 sm:px-3">
                     <span className="truncate text-lg font-medium">{s.title}</span>
                     <span aria-hidden className="leader" />
-                    <span className="mono text-sm text-muted-foreground">{s._count.questions} questions</span>
+                    <span className="mono shrink-0 text-sm text-muted-foreground">{s._count.questions} questions</span>
                   </Link>
                 </li>
               ))}
@@ -313,7 +313,7 @@ export default async function LandingPage() {
 
         <section className="grid grid-cols-1 gap-10 border-t border-border px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-32">
           <h2 className="fill headline text-4xl sm:text-5xl">
-              <ScrollText enter={[8, 38]}>Questions people ask us</ScrollText>
+            <Letters>Questions people ask us</Letters>
             </h2>
           <div className="border-t border-border">
             {FAQ.map((item) => (
@@ -340,7 +340,7 @@ export default async function LandingPage() {
         />
         <div className="relative px-5 pt-24 sm:px-8 lg:pt-32">
           <h2 className="fill headline max-w-4xl text-[clamp(3.25rem,10vw,9.5rem)]">
-            <ScrollText enter={[10, 45]}>Walk in ready.</ScrollText>
+            <Letters>Walk in ready.</Letters>
           </h2>
           <p className="reveal mt-6 max-w-md text-lg font-medium sm:text-xl">
             Pick your company, set the date, and start with the question they ask most.

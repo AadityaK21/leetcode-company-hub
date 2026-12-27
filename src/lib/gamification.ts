@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { addDays } from "@/lib/plan";
 import { xpForDifficulty } from "@/lib/utils";
+import { visitorDay } from "@/lib/visitor-day";
 import type { Difficulty } from "@prisma/client";
 
 /** Awards XP + activity + achievement checks after a solve. Fire-and-forget safe. */
@@ -55,9 +57,9 @@ async function checkAchievements(userId: string, difficulty: Difficulty) {
 }
 
 /** What counts as practising. Signing in or bookmarking doesn't keep a streak. */
-const PRACTICE = ["solved", "attempted", "revision"];
+export const PRACTICE = ["solved", "attempted", "revision"];
 
-/** Consecutive days (UTC) with some practice, ending today or yesterday. */
+/** Consecutive days with some practice, ending today or yesterday. */
 export async function currentStreak(userId: string): Promise<number> {
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - 366);
@@ -65,13 +67,14 @@ export async function currentStreak(userId: string): Promise<number> {
     where: { userId, type: { in: PRACTICE }, createdAt: { gte: since } },
     select: { createdAt: true },
   });
-  const days = new Set(rows.map((r) => r.createdAt.toISOString().slice(0, 10)));
+  const dayOf = await visitorDay();
+  const days = new Set(rows.map((r) => dayOf(r.createdAt)));
   let streak = 0;
-  const cursor = new Date();
-  if (!days.has(cursor.toISOString().slice(0, 10))) cursor.setUTCDate(cursor.getUTCDate() - 1);
-  while (days.has(cursor.toISOString().slice(0, 10))) {
+  let day = dayOf(new Date());
+  if (!days.has(day)) day = addDays(day, -1);
+  while (days.has(day)) {
     streak++;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
+    day = addDays(day, -1);
   }
   return streak;
 }

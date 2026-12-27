@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowUpDown,
@@ -46,6 +46,7 @@ import {
   DIFFICULTIES,
   RECENCY,
   STATUSES,
+  parseQuestionFilters,
   questionFiltersToQuery,
   type QuestionFilters,
   type QuestionRow,
@@ -59,9 +60,9 @@ interface Props {
   showRecency?: boolean;
   /** When provided, renders the multi-select topic chip row above the table. */
   topicOptions?: TopicChipOption[];
-  /** Filters read from the URL, so a reload restores the view. */
+  /** The filters the server used for `initialQuestions`. */
   initialFilters: QuestionFilters;
-  /** Rows for `initialFilters`, loaded on the server so they are in the HTML. */
+  /** Rows loaded on the server, so they are in the HTML. */
   initialQuestions?: { data: QuestionsResponse; loadedAt: number };
 }
 
@@ -70,9 +71,14 @@ export function QuestionTable({
   sheet,
   showRecency,
   topicOptions,
-  initialFilters: f0,
+  initialFilters,
   initialQuestions,
 }: Props) {
+  // Start from the address, not from `initialFilters`: after pressing Back the page itself is an
+  // older copy, from before you filtered. The rows it came with only fit if the two agree.
+  const searchParams = useSearchParams();
+  const [f0] = React.useState(() => parseQuestionFilters(Object.fromEntries(searchParams)));
+  const [rowsFit] = React.useState(() => questionFiltersToQuery(f0) === questionFiltersToQuery(initialFilters));
   const [q, setQ] = React.useState(f0.q);
   const [difficulty, setDifficulty] = React.useState(f0.difficulty);
   const [status, setStatus] = React.useState(f0.status);
@@ -115,7 +121,7 @@ export function QuestionTable({
       return res.json();
     },
     placeholderData: keepPreviousData,
-    initialData: key === initialKey ? initialQuestions?.data : undefined,
+    initialData: rowsFit && key === initialKey ? initialQuestions?.data : undefined,
     initialDataUpdatedAt: initialQuestions?.loadedAt,
   });
 

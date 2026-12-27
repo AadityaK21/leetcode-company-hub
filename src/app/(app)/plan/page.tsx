@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { planSize, readPlan } from "@/lib/plan";
+import { visitorDay } from "@/lib/visitor-day";
 import { PlanStart } from "@/components/plan/plan-start";
 import { PlanView } from "@/components/plan/plan-view";
 import { PageHeader } from "@/components/shared/page-header";
@@ -40,7 +41,8 @@ export default async function PlanPage({ searchParams }: Props) {
     );
   }
 
-  const plan = readPlan(sp, new Date().toISOString().slice(0, 10));
+  const today = (await visitorDay())(new Date());
+  const plan = readPlan(sp, today);
   const rows = await prisma.companyQuestion.findMany({
     where: {
       companyId: company.id,
@@ -89,6 +91,7 @@ export default async function PlanPage({ searchParams }: Props) {
       settings={{ ...settings, company: company.slug }}
       days={days}
       dated={!!sp.start && !!sp.date}
+      today={today}
       questions={questions}
       initialSolved={solved.map((s) => s.questionId)}
     />

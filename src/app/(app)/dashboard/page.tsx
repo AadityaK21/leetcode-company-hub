@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  ArrowRight,
   Bookmark,
   CheckCircle2,
   Flame,
@@ -15,6 +14,9 @@ import { auth } from "@/lib/auth";
 import { currentStreak } from "@/lib/gamification";
 import { getPersonalBests } from "@/lib/insights";
 import { getDailyChallenge } from "@/lib/daily";
+import { addDays, formatDate } from "@/lib/plan";
+import { visitorDay } from "@/lib/visitor-day";
+import { PlanButton } from "@/components/plan/saved-plan";
 import { PageHeader } from "@/components/shared/page-header";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -42,7 +44,7 @@ export default async function DashboardPage() {
   const userId = session.user.id;
 
   const since = new Date();
-  since.setDate(since.getDate() - 26 * 7);
+  since.setDate(since.getDate() - 27 * 7); // the map's first week starts on a Sunday
 
   const [user, solvedByDifficulty, bookmarks, notes, dueRevisions, activities, achievements] =
     await Promise.all([
@@ -76,23 +78,20 @@ export default async function DashboardPage() {
     (solvedByDifficulty.find((s) => s.status === "MASTERED")?._count ?? 0);
   const attempted = solvedByDifficulty.find((s) => s.status === "ATTEMPTED")?._count ?? 0;
 
-  // Heatmap counts keyed by ISO date.
+  // Solves per day, for the heatmap, the week and today's goal.
+  const dayOf = await visitorDay();
+  const today = dayOf(new Date());
   const heatCounts: Record<string, number> = {};
   for (const a of activities) {
-    const key = a.createdAt.toISOString().slice(0, 10);
+    const key = dayOf(a.createdAt);
     heatCounts[key] = (heatCounts[key] ?? 0) + 1;
   }
 
   // Last 7 days for the weekly chart.
   const weekly: { day: string; solved: number }[] = [];
   for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setUTCDate(d.getUTCDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    weekly.push({
-      day: d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
-      solved: heatCounts[key] ?? 0,
-    });
+    const day = addDays(today, -i);
+    weekly.push({ day: formatDate(day, { weekday: "short" }), solved: heatCounts[day] ?? 0 });
   }
 
   const [streak, bests, daily, targetBookmarks] = await Promise.all([
@@ -143,7 +142,7 @@ export default async function DashboardPage() {
     : null;
   const dailySolved =
     dailySolvedRecord?.status === "SOLVED" || dailySolvedRecord?.status === "MASTERED";
-  const todaySolved = heatCounts[new Date().toISOString().slice(0, 10)] ?? 0;
+  const todaySolved = heatCounts[today] ?? 0;
   const dailyGoal = user?.settings?.dailyGoal ?? 3;
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
@@ -156,13 +155,7 @@ export default async function DashboardPage() {
             ? `Today's goal is done: ${todaySolved} solved.`
             : `${todaySolved} of ${dailyGoal} solved today.`
         }
-        actions={
-          <Button asChild>
-            <Link href="/plan">
-              Your interview plan <ArrowRight />
-            </Link>
-          </Button>
-        }
+        actions={<PlanButton />}
       />
 
       <DailyChallenge
@@ -224,7 +217,7 @@ export default async function DashboardPage() {
               <CardTitle>Activity</CardTitle>
             </CardHeader>
             <CardContent>
-              <Heatmap counts={heatCounts} />
+              <Heatmap counts={heatCounts} today={today} />
             </CardContent>
           </Card>
 

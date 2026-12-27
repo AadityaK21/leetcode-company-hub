@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarPlus, Check, Link2, Lock, Minus, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import type { Difficulty } from "@prisma/client";
+import { savePlan } from "@/components/plan/saved-plan";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { CompanyPicker } from "@/components/shared/company-picker";
 import { PageTitle } from "@/components/shared/page-header";
@@ -15,12 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { calendarFile } from "@/lib/calendar-file";
-import { PLAN_LIMITS, addDays, daysBetween, formatDate, isDate, planUrl, type PlanSettings } from "@/lib/plan";
+import { PLAN_LIMITS, addDays, daysBetween, formatDate, isDate, localToday, planUrl, type PlanSettings } from "@/lib/plan";
 import { SITE_URL, countLabel } from "@/lib/site";
 import { cn } from "@/lib/utils";
-
-/** Where the last plan's address is kept, so /plan can go straight back to it. */
-export const SAVED_PLAN = "companyhub:plan";
 
 interface PlanQuestion {
   id: string;
@@ -31,16 +29,12 @@ interface PlanQuestion {
   leetcodeUrl: string;
 }
 
-function localToday(): string {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-}
-
 export function PlanView({
   company,
   settings,
   days,
   dated,
+  today: serverToday,
   questions,
   initialSolved,
 }: {
@@ -49,6 +43,8 @@ export function PlanView({
   days: number;
   /** The address already says when the plan starts and ends. */
   dated: boolean;
+  /** The visitor's date as the server sees it. */
+  today: string;
   questions: PlanQuestion[];
   initialSolved: string[];
 }) {
@@ -56,15 +52,19 @@ export function PlanView({
   const { setStatus, guard } = useQuestionMutations();
   const [pending, startTransition] = React.useTransition();
   const [solved, setSolved] = React.useState(() => new Set(initialSolved));
-  // The server can't know the visitor's date, so nothing depends on it until here.
-  const [today, setToday] = React.useState<string | null>(null);
+  const [today, setToday] = React.useState(serverToday);
 
   const url = planUrl(settings);
   React.useEffect(() => {
     const now = localToday();
     setToday(now);
-    if (dated) localStorage.setItem(SAVED_PLAN, url);
-    else router.replace(planUrl({ ...settings, start: now, date: addDays(now, days) }), { scroll: false });
+    if (dated || now === settings.start) {
+      // Give a new plan its full address, so it can be shared and doesn't move with the days.
+      if (!dated) window.history.replaceState(null, "", url);
+      savePlan(url, company.name);
+    } else {
+      router.replace(planUrl({ ...settings, start: now, date: addDays(now, days) }), { scroll: false });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `url` stands for every setting
   }, [url, dated]);
 
@@ -92,10 +92,11 @@ export function PlanView({
   }));
   const revising = schedule.filter((d) => d.questions.length === 0).length;
   const doneCount = questions.filter((q) => solved.has(q.id)).length;
-  const behind = today
-    ? schedule.filter((d) => d.date < today).flatMap((d) => d.questions).filter((q) => !solved.has(q.id)).length
-    : 0;
-  const daysLeft = today ? daysBetween(today, date) : days;
+  const behind = schedule
+    .filter((d) => d.date < today)
+    .flatMap((d) => d.questions)
+    .filter((q) => !solved.has(q.id)).length;
+  const daysLeft = daysBetween(today, date);
 
   function downloadCalendar() {
     const file = calendarFile(
@@ -219,7 +220,7 @@ export function PlanView({
                 key={day.date}
                 className={cn(
                   "grid grid-cols-1 gap-x-8 gap-y-3 border-b border-border py-5 sm:grid-cols-[9.5rem_1fr]",
-                  today && day.date < today && day.questions.every((q) => solved.has(q.id)) && "opacity-55"
+                  day.date < today && day.questions.every((q) => solved.has(q.id)) && "opacity-55"
                 )}
               >
                 <div className="flex items-baseline gap-3 sm:block">

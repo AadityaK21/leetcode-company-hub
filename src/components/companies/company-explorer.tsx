@@ -10,6 +10,7 @@ import { CompanyLogo } from "@/components/shared/company-logo";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Segmented } from "@/components/ui/segmented";
+import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 
 export interface CompanyCardData {
@@ -40,6 +41,12 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
   const [query, setQuery] = React.useState(searchParams.get("q") ?? "");
   const [sort, setSort] = React.useState<SortKey>("questions");
   const [visible, setVisible] = React.useState(PAGE);
+
+  // Kept in the address, so it's still there when you come back from a company.
+  const typed = useDebounce(query.trim(), 300);
+  React.useEffect(() => {
+    window.history.replaceState(null, "", typed ? `/companies?q=${encodeURIComponent(typed)}` : "/companies");
+  }, [typed]);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
