@@ -79,8 +79,12 @@ export function CommandPalette() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [setCommandOpen]);
 
-  React.useEffect(() => {
-    if (commandOpen) setRecent(readRecent());
+  // Start fresh when it opens, not when it closes, so what you see stays put while the window fades out.
+  React.useLayoutEffect(() => {
+    if (!commandOpen) return;
+    setRecent(readRecent());
+    setQuery("");
+    setSelected("");
   }, [commandOpen]);
 
   const { data, isFetching, isError } = useQuery<SearchResults>({
@@ -120,7 +124,6 @@ export function CommandPalette() {
   function onOpenChange(open: boolean) {
     enterPressed.current = false;
     setCommandOpen(open);
-    if (!open) setQuery("");
   }
 
   function go(path: string) {

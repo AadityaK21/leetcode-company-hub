@@ -68,8 +68,16 @@ export function PlanView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `url` stands for every setting
   }, [url, dated]);
 
-  const change = (next: Partial<PlanSettings>) =>
-    startTransition(() => router.replace(planUrl({ ...settings, ...next }), { scroll: false }));
+  // Two changes in a row build on each other, even while the first is still loading.
+  const wanted = React.useRef(settings);
+  React.useEffect(() => {
+    wanted.current = settings;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `url` stands for every setting
+  }, [url]);
+  const change = (next: Partial<PlanSettings>) => {
+    wanted.current = { ...wanted.current, ...next };
+    startTransition(() => router.replace(planUrl(wanted.current), { scroll: false }));
+  };
 
   function toggle(q: PlanQuestion) {
     if (!guard()) return;
@@ -158,19 +166,11 @@ export function PlanView({
         </div>
         <label className="col-span-2 sm:col-span-1">
           <span className="eyebrow mb-1.5 block">Interview date</span>
-          <input
-            type="date"
-            // Typing a date by hand passes through half-finished ones; `key` resets it after a change.
-            key={date}
-            defaultValue={date}
+          <DateInput
+            value={date}
             min={addDays(start, PLAN_LIMITS.days.min)}
             max={addDays(start, PLAN_LIMITS.days.max)}
-            onChange={(e) => {
-              const next = e.target.value;
-              const length = isDate(next) ? daysBetween(start, next) : 0;
-              if (length >= PLAN_LIMITS.days.min && length <= PLAN_LIMITS.days.max) change({ date: next });
-            }}
-            className="figure h-10 w-full rounded-full border border-input bg-background px-3 text-sm font-medium outline-none transition-colors focus:border-foreground/50"
+            onPick={(next) => change({ date: next })}
           />
         </label>
         <div>
@@ -256,6 +256,65 @@ export function PlanView({
         </p>
       </div>
     </div>
+  );
+}
+
+/** Typing a date by hand passes through other real dates ("2" on the way to "24"), so this waits until you're done. */
+function DateInput({
+  value,
+  min,
+  max,
+  onPick,
+}: {
+  value: string;
+  min: string;
+  max: string;
+  onPick: (date: string) => void;
+}) {
+  const box = React.useRef<HTMLInputElement>(null);
+  const timer = React.useRef<number | undefined>(undefined);
+  const typed = React.useRef(false);
+
+  // Follow the plan, but never write over a date that's still being typed.
+  React.useEffect(() => {
+    if (box.current && timer.current === undefined) box.current.value = value;
+  }, [value]);
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function finish(leaving: boolean) {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    const next = box.current?.value;
+    if (next === undefined || next === value) return;
+    if (isDate(next) && next >= min && next <= max) return onPick(next);
+    if (!leaving) return;
+    box.current!.value = value;
+    if (next) {
+      const day = (d: string) => formatDate(d, { month: "short", day: "numeric", year: "numeric" });
+      toast.error(`Pick a date from ${day(min)} to ${day(max)}`);
+    }
+  }
+
+  return (
+    <input
+      ref={box}
+      type="date"
+      defaultValue={value}
+      min={min}
+      max={max}
+      onPointerDown={() => (typed.current = false)}
+      onKeyDown={(e) => {
+        typed.current = true;
+        if (e.key === "Enter") finish(false);
+      }}
+      onChange={() => {
+        window.clearTimeout(timer.current);
+        // The browser itself gives you a second to type the next digit.
+        timer.current = window.setTimeout(() => finish(false), typed.current ? 1000 : 200);
+      }}
+      onBlur={() => finish(true)}
+      className="figure h-10 w-full rounded-full border border-input bg-background px-3 text-sm font-medium outline-none transition-colors focus:border-foreground/50"
+    />
   );
 }
 
