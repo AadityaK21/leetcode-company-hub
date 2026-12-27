@@ -32,12 +32,12 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {
-        "3xl": "var(--radius)",
+        "3xl": "calc(var(--radius) + 6px)",
         "2xl": "var(--radius)",
-        xl: "var(--radius)",
-        lg: "var(--radius)",
-        md: "var(--radius)",
-        sm: "calc(var(--radius) - 1px)",
+        xl: "calc(var(--radius) - 2px)",
+        lg: "calc(var(--radius) - 5px)",
+        md: "calc(var(--radius) - 5px)",
+        sm: "5px",
       },
       transitionTimingFunction: {
         out: "cubic-bezier(0.22, 1, 0.36, 1)",

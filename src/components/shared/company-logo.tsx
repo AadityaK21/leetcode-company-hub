@@ -23,8 +23,8 @@ export function CompanyLogo({
         height={size}
         loading="lazy"
         unoptimized
-        className={cn("shrink-0 rounded-md bg-white object-contain", className)}
-        style={{ width: size, height: size, padding: Math.round(size * 0.09) }}
+        className={cn("shrink-0 bg-white object-contain ring-1 ring-black/10", className)}
+        style={{ width: size, height: size, padding: Math.round(size * 0.12), borderRadius: Math.round(size * 0.28) }}
       />
     );
   }
@@ -40,10 +40,10 @@ export function CompanyLogo({
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-md bg-secondary font-semibold text-secondary-foreground",
+        "flex shrink-0 items-center justify-center bg-secondary font-semibold text-secondary-foreground",
         className
       )}
-      style={{ width: size, height: size, fontSize: Math.max(9, size * 0.36) }}
+      style={{ width: size, height: size, fontSize: Math.max(9, size * 0.36), borderRadius: Math.round(size * 0.28) }}
       aria-hidden
     >
       {initials}

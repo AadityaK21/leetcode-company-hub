@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Archivo } from "next/font/google";
 import { ArrowRight, Plus } from "lucide-react";
 import deep from "@/assets/deep.jpg";
 import forest from "@/assets/forest.jpg";
@@ -8,7 +9,9 @@ import rain from "@/assets/rain.jpg";
 import { ArrowLink } from "@/components/landing/arrow-link";
 import { CompanySearch } from "@/components/landing/company-search";
 import { PlanPreview } from "@/components/landing/plan-preview";
+import { ScrollText } from "@/components/landing/scroll-text";
 import { SiteHeader } from "@/components/landing/site-header";
+import { Logo } from "@/components/logo";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
@@ -19,6 +22,8 @@ import { prisma } from "@/lib/prisma";
 import { getFrequencyCurves, getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
 import { companySheetSlug } from "@/data/sheets";
+
+const archivo = Archivo({ subsets: ["latin"], variable: "--font-landing" });
 
 const FAQ = [
   {
@@ -38,6 +43,9 @@ const FAQ = [
     a: "Yes. Blind 75 is built in, along with a top 50 for the biggest companies, SQL, and topic sheets. A question you solve anywhere on the site is ticked off everywhere else too.",
   },
 ];
+
+/** Each line of the headline starts further along, and they part ways as you scroll. */
+const HERO_INDENT = ["", "ml-[9vw] lg:ml-[17vw]", "ml-[3vw] lg:ml-[5vw]"];
 
 const TOOLS = [
   { href: "/mock", title: "Practise against the clock", body: "Two or three questions from one company, with a timer and no hints about the topic." },
@@ -78,12 +86,12 @@ export default async function LandingPage() {
   const questionCount = stats.questions.toLocaleString("en-US");
 
   return (
-    <div className="min-h-dvh">
+    <div className={`${archivo.variable} landing min-h-dvh`}>
       <JsonLd data={{ "@type": "WebSite", name: "CompanyHub", alternateName: "companyhub.fun", url: `${SITE_URL}/` }} />
       <SiteHeader />
 
       <div className="relative bg-black text-white">
-        <section className="hero-stage h-svh min-h-[600px] overflow-clip">
+        <section className="hero-stage relative h-svh min-h-[600px] overflow-clip">
           <div className="hero-photo absolute inset-0">
             <Image
               src={forest}
@@ -103,8 +111,10 @@ export default async function LandingPage() {
             <div className="grid grid-cols-1 items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
               <h1 className="headline text-[clamp(3.4rem,min(11vw,17svh),10.5rem)]">
                 {["The exact", "questions", "they’ll ask."].map((line, i) => (
-                  <span key={line} className="line-mask">
-                    <span style={{ animationDelay: `${120 + i * 110}ms` }}>{line} </span>
+                  <span key={line} className="hero-line line-mask">
+                    <span className={HERO_INDENT[i]} style={{ animationDelay: `${120 + i * 110}ms` }}>
+                      {line}{" "}
+                    </span>
                   </span>
                 ))}
               </h1>
@@ -128,26 +138,54 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section className="pin relative bg-black">
-          <div className="pin-stage overflow-clip px-5 text-center sm:px-8">
-            <div className="absolute inset-0 -z-0">
-              <Image
-                src={deep}
-                alt=""
-                fill
-                quality={85}
-                sizes="(max-width: 640px) 67vh, max(100vw, 134vh)"
-                placeholder="blur"
-                className="object-cover object-[52%_55%]"
-              />
-              <div className="absolute inset-0 bg-black/25" />
-            </div>
-            <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">{companyCount} companies.</p>
-            <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">{questionCount} questions.</p>
-            <p className="pin-line headline relative text-[clamp(2.75rem,9vw,8.5rem)]">
-              Only the ones
-              <br /> you need.
+        <section className="story relative bg-black" aria-label="What CompanyHub does">
+          <div className="story-stage">
+            <p className="headline max-w-[13ch] text-balance px-5 text-[clamp(2.5rem,5.6vw,5.75rem)]">
+              <ScrollText enter={[-8, 9]} leave={[15, 20]}>
+                LeetCode has thousands of questions.
+              </ScrollText>
             </p>
+            <p className="headline flex w-full max-w-7xl flex-col items-center justify-between gap-2 text-[clamp(4.5rem,13vw,13rem)] sm:flex-row sm:gap-0">
+              <span className="sm:w-[42%] sm:text-right">
+                <ScrollText heavy enter={[20, 26]} leave={[38, 42]}>
+                  Guess
+                </ScrollText>
+              </span>
+              <span className="text-[clamp(1.75rem,3.4vw,3.4rem)]">
+                <ScrollText enter={[25, 28]} leave={[37, 40]}>
+                  or
+                </ScrollText>
+              </span>
+              <span className="sm:w-[42%] sm:text-left">
+                <ScrollText heavy enter={[27, 33]} leave={[39, 43]}>
+                  know
+                </ScrollText>
+              </span>
+            </p>
+            <p className="headline max-w-[16ch] text-balance px-5 text-[clamp(2.5rem,5.6vw,5.75rem)]">
+              <ScrollText enter={[42, 54]} leave={[59, 63]}>
+                What does your company actually ask?
+              </ScrollText>
+            </p>
+            <div className="story-end">
+              <div className="story-photo absolute inset-0 overflow-clip">
+                <Image
+                  src={deep}
+                  alt=""
+                  fill
+                  quality={85}
+                  sizes="(max-width: 640px) 67vh, max(100vw, 134vh)"
+                  placeholder="blur"
+                  className="object-cover object-[52%_55%]"
+                />
+                <div className="absolute inset-0 bg-black/35" />
+              </div>
+              <span className="sr-only">CompanyHub.</span>
+              <Logo height={200} writes className="relative h-auto w-[min(86vw,68rem)]" />
+              <p className="story-facts relative mt-8 max-w-xl text-balance px-6 text-lg font-medium leading-snug sm:mt-12 sm:text-2xl">
+                {companyCount} companies and {questionCount} questions, ranked by how often each one is asked.
+              </p>
+            </div>
           </div>
         </section>
       </div>
@@ -155,7 +193,9 @@ export default async function LandingPage() {
       <main className="relative bg-background">
         <section className="grid grid-cols-1 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-36">
           <div className="lg:sticky lg:top-32 lg:self-start">
-            <h2 className="headline max-w-lg text-5xl sm:text-6xl">Start with who&apos;s interviewing you</h2>
+            <h2 className="fill headline max-w-lg text-5xl sm:text-6xl">
+              <ScrollText enter={[8, 42]}>Start with who’s interviewing you</ScrollText>
+            </h2>
             <p className="mt-6 max-w-md text-lg text-muted-foreground">
               Every list is ranked by frequency and shows the date it was last updated, so you know how fresh it is.
             </p>
@@ -189,7 +229,9 @@ export default async function LandingPage() {
         <section className="border-t border-border px-5 py-24 sm:px-8 lg:py-36">
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
             <div className="reveal">
-              <h2 className="headline max-w-lg text-5xl sm:text-6xl">Plan back from the interview date</h2>
+              <h2 className="fill headline max-w-lg text-5xl sm:text-6xl">
+              <ScrollText enter={[8, 42]}>Plan back from the interview date</ScrollText>
+            </h2>
               <p className="mt-6 max-w-md text-lg text-muted-foreground">
                 You won&apos;t finish the whole list, and you don&apos;t need to. The shape here is one
                 company&apos;s questions, from asked most to asked least. Start at the tall end.
@@ -201,7 +243,7 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section className="relative overflow-clip bg-black text-white">
+        <section className="open-wide relative overflow-clip bg-black text-white">
           <Image
             src={rain}
             alt=""
@@ -212,7 +254,9 @@ export default async function LandingPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-black/35" />
           <div className="relative flex min-h-[85svh] flex-col justify-between gap-24 px-5 py-20 sm:px-8 lg:py-28">
-            <h2 className="headline reveal max-w-4xl text-[clamp(3rem,8vw,7.5rem)]">Then make it stick.</h2>
+            <h2 className="fill headline max-w-4xl text-[clamp(3rem,8vw,7.5rem)]">
+              <ScrollText enter={[10, 45]}>Then make it stick.</ScrollText>
+            </h2>
             <ul className="grid grid-cols-1 gap-10 md:grid-cols-3">
               {TOOLS.map((t) => (
                 <li key={t.href} className="reveal border-t border-white pt-5">
@@ -231,7 +275,9 @@ export default async function LandingPage() {
 
         <section className="grid grid-cols-1 gap-16 px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-36">
           <div>
-            <h2 className="headline max-w-xl text-4xl sm:text-5xl">Asked by the most companies</h2>
+            <h2 className="fill headline max-w-xl text-4xl sm:text-5xl">
+              <ScrollText enter={[8, 38]}>Asked by the most companies</ScrollText>
+            </h2>
             <ol className="mt-10 border-t border-border">
               {trending.map((q) => (
                 <li key={q.slug} className="reveal border-b border-border">
@@ -248,7 +294,9 @@ export default async function LandingPage() {
             </ol>
           </div>
           <div>
-            <h2 className="headline text-4xl sm:text-5xl">Study sheets</h2>
+            <h2 className="fill headline text-4xl sm:text-5xl">
+              <ScrollText enter={[8, 38]}>Study sheets</ScrollText>
+            </h2>
             <ul className="mt-10 border-t border-border">
               {sheets.map((s) => (
                 <li key={s.slug} className="reveal border-b border-border">
@@ -264,7 +312,9 @@ export default async function LandingPage() {
         </section>
 
         <section className="grid grid-cols-1 gap-10 border-t border-border px-5 py-24 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-32">
-          <h2 className="headline text-4xl sm:text-5xl">Questions people ask us</h2>
+          <h2 className="fill headline text-4xl sm:text-5xl">
+              <ScrollText enter={[8, 38]}>Questions people ask us</ScrollText>
+            </h2>
           <div className="border-t border-border">
             {FAQ.map((item) => (
               <details key={item.q} className="group border-b border-border">
@@ -289,7 +339,9 @@ export default async function LandingPage() {
           className="drift object-cover object-[50%_30%]"
         />
         <div className="relative px-5 pt-24 sm:px-8 lg:pt-32">
-          <h2 className="headline reveal max-w-4xl text-[clamp(3.25rem,10vw,9.5rem)]">Walk in ready.</h2>
+          <h2 className="fill headline max-w-4xl text-[clamp(3.25rem,10vw,9.5rem)]">
+            <ScrollText enter={[10, 45]}>Walk in ready.</ScrollText>
+          </h2>
           <p className="reveal mt-6 max-w-md text-lg font-medium sm:text-xl">
             Pick your company, set the date, and start with the question they ask most.
           </p>
@@ -298,6 +350,7 @@ export default async function LandingPage() {
           </ArrowLink>
         </div>
         <footer className="relative mt-40 bg-gradient-to-t from-black via-black/60 via-60% to-transparent px-5 pb-8 pt-40 text-sm text-white/90 sm:px-8">
+          <Logo height={200} className="mb-12 h-auto w-full" />
           <div className="flex flex-wrap items-end justify-between gap-6">
             <p className="max-w-sm">Built on open interview data. Not affiliated with LeetCode.</p>
             <nav className="flex flex-wrap gap-x-6 gap-y-2 font-medium" aria-label="Footer">

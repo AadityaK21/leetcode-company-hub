@@ -18,7 +18,7 @@ export function DailyChallenge({
   return (
     <Link
       href={`/problems/${question.slug}`}
-      className="group relative flex min-h-60 flex-col justify-between overflow-hidden rounded-md bg-black p-6 text-white sm:min-h-72 sm:p-8"
+      className="group relative flex min-h-60 flex-col justify-between overflow-hidden rounded-3xl bg-black p-6 text-white sm:min-h-72 sm:p-8"
     >
       <Image
         src={rain}
@@ -38,7 +38,7 @@ export function DailyChallenge({
             {question.companiesCount === 1 ? "company" : "companies"}
           </p>
         </div>
-        <span className="flex h-10 items-center gap-2 rounded-md bg-white px-4 text-sm font-semibold text-black">
+        <span className="flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black">
           {solved ? (
             <>
               <CheckCircle2 className="size-4 text-easy" /> Solved today

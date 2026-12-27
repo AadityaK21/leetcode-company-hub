@@ -118,7 +118,7 @@ function Setup({ initialCompany, onStart }: { initialCompany: Company | null; on
         <div>
           <p className="eyebrow mb-2">Company</p>
           {company ? (
-            <div className="flex h-14 items-center gap-3 rounded-md border border-border pl-3 pr-2">
+            <div className="flex h-14 items-center gap-3 rounded-full border border-border pl-3 pr-2">
               <CompanyLogo slug={company.slug} name={company.name} size={30} />
               <span className="flex-1 truncate font-semibold">{company.name}</span>
               <Button variant="ghost" size="icon" aria-label="Choose another company" onClick={() => setCompany(null)}>
@@ -212,14 +212,20 @@ function Running({ round, onChange }: { round: Round; onChange: (r: Round) => vo
         </h1>
         <p
           role="timer"
+          aria-label={label}
           className={cn(
             "headline figure mt-2 text-[clamp(5rem,18vw,10rem)] transition-colors duration-500",
             low && "text-hard"
           )}
         >
-          {label}
+          {/* Every digit gets the same room, so the clock doesn't wobble as it counts */}
+          {[...label].map((c, i) => (
+            <span key={i} aria-hidden className={cn("inline-block", c !== ":" && "w-[0.66em]")}>
+              {c}
+            </span>
+          ))}
         </p>
-        <div className="mx-auto mt-6 h-0.5 max-w-md overflow-hidden bg-border" aria-hidden>
+        <div className="mx-auto mt-6 h-1.5 max-w-md overflow-hidden rounded-full bg-border" aria-hidden>
           <div
             className={cn("h-full origin-left transition-transform duration-500 ease-linear", low ? "bg-hard" : "bg-foreground")}
             style={{ transform: `scaleX(${Math.max(0, left / (round.minutes * 60_000))})` }}

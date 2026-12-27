@@ -105,7 +105,7 @@ function CoverTile({ sheet, cover }: { sheet: SheetRow; cover: (typeof COVERS)[n
   return (
     <Link
       href={`/sheets/${sheet.slug}`}
-      className="group relative flex aspect-[3/4] flex-col justify-between overflow-clip rounded-md bg-black p-4 text-white sm:aspect-[4/5] sm:p-5"
+      className="group relative flex aspect-[3/4] flex-col justify-between overflow-clip rounded-2xl bg-black p-4 text-white sm:aspect-[4/5] sm:p-5"
     >
       <Image
         src={cover.photo}

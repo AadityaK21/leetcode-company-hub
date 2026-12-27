@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-4">
       <Link href="/">
-        <Logo />
+        <Logo height={44} />
       </Link>
       <React.Suspense fallback={null}>
         <ResetPasswordForm />

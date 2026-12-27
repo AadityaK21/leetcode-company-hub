@@ -5,8 +5,8 @@ const COLOR: Record<Difficulty, string> = { EASY: "text-easy", MEDIUM: "text-med
 
 export function DifficultyBadge({ difficulty, className }: { difficulty: Difficulty; className?: string }) {
   return (
-    <span className={cn("mono inline-flex shrink-0 items-center gap-2 text-xs", COLOR[difficulty], className)}>
-      <span aria-hidden className="size-1.5 bg-current" />
+    <span className={cn("mono inline-flex shrink-0 items-center gap-2 text-[13px] font-semibold", COLOR[difficulty], className)}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {DIFFICULTY_LABEL[difficulty]}
     </span>
   );

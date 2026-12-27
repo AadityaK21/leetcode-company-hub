@@ -30,7 +30,8 @@
     --border: 0 0% 87%;
     --input: 0 0% 80%;
     --ring: 0 0% 30%;
-    --radius: 3px;
+    --radius: 16px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --easy: 163 94% 24%;
     --medium: 26 90% 35%;
     --hard: 345 83% 41%;
@@ -86,7 +87,20 @@
   }
 
   body {
+    --label-font: var(--font-sans);
+    --headline-weight: 700;
+    --headline-spacing: -0.035em;
+    --headline-leading: 1.02;
     @apply bg-background text-foreground antialiased;
+  }
+
+  /* The front page keeps its own typeface, with typed labels */
+  .landing {
+    --label-font: var(--font-mono);
+    --headline-weight: 500;
+    --headline-spacing: -0.042em;
+    --headline-leading: 0.96;
+    font-family: var(--font-landing), system-ui, sans-serif;
   }
 
   ::selection {
@@ -99,6 +113,8 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      transition-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
@@ -118,19 +134,41 @@
 
   /* Lightweight CSS entrance for grid cards */
   .card-enter {
-    animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .page-enter {
-    animation: fade-in 0.35s ease-out both;
+    animation: rise-in 0.6s var(--ease) backwards;
   }
   @keyframes rise-in {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(14px);
     }
   }
 
-  /* Headline lines slide up from behind an invisible edge, one after another */
+  /* A page arrives in pieces: its title word by word, then each part under it */
+  .page-enter {
+    animation: fade-in 0.3s ease-out backwards;
+  }
+  .page-enter > :only-child > :nth-child(n + 2) {
+    animation: rise-in 0.7s var(--ease) 0.14s backwards;
+  }
+  .page-enter > :only-child > :nth-child(n + 3) {
+    animation-delay: 0.22s;
+  }
+  .page-enter > :only-child > :nth-child(n + 4) {
+    animation-delay: 0.3s;
+  }
+
+  /* Words slide up from behind an invisible edge, one after another */
+  .word {
+    display: inline-block;
+    overflow: clip;
+    vertical-align: top;
+    padding: 0.08em 0.06em 0.16em;
+    margin: -0.08em -0.06em -0.16em;
+  }
+  .word > span {
+    display: inline-block;
+    animation: line-up 0.95s var(--ease) calc(var(--i, 0) * 65ms) backwards;
+  }
   .line-mask {
     display: block;
     overflow: clip;
@@ -140,11 +178,87 @@
   }
   .line-mask > span {
     display: block;
-    animation: line-up 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: line-up 1s var(--ease) both;
   }
   @keyframes line-up {
     from {
-      transform: translateY(110%);
+      transform: translateY(125%);
+    }
+  }
+
+  /* Rows below the first screen rise in as you reach them */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .row-enter {
+        animation: rise-in linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 110%;
+      }
+    }
+  }
+
+  /* The logo, written out */
+  .writes path {
+    animation: write calc(var(--for) * 1.5s) linear calc(var(--at) * 1.5s + 0.15s) backwards;
+  }
+  @keyframes write {
+    from {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* A figure that spins up from zero like a counter. The strip of digits is drawn here, so only the real number is in the page. */
+  [data-mark]::after {
+    content: attr(data-mark);
+  }
+  .digit {
+    position: relative;
+    display: inline-block;
+    height: 1lh;
+    overflow-x: visible;
+    overflow-y: clip;
+    vertical-align: top;
+  }
+  /* Holds the digit's own width, so a 1 isn't spaced like an 8 */
+  .digit::after {
+    visibility: hidden;
+  }
+  .digit::before {
+    content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+    position: absolute;
+    inset: 0 -1em auto;
+    white-space: pre;
+    text-align: center;
+    transform: translateY(calc(var(--n) * -1lh));
+    animation: spin-up calc(0.7s + var(--i) * 0.12s) var(--ease) 0.2s backwards;
+  }
+  @keyframes spin-up {
+    from {
+      transform: none;
+    }
+  }
+
+  /* Bars grow out from their left end */
+  .grow {
+    transform-origin: left;
+    animation: grow 0.9s var(--ease) calc(0.15s + var(--d, 0ms)) backwards;
+  }
+  .fill-in {
+    animation: fill-in 0.9s var(--ease) 0.15s backwards;
+  }
+  @keyframes fill-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
     }
   }
   .settle {
@@ -169,14 +283,25 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Data and small labels are typed, not set: every character the same width */
+  /* Data and small labels */
   .mono {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--label-font), system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
+  }
+  .landing .mono {
     letter-spacing: -0.015em;
   }
   .eyebrow {
-    @apply mono text-xs text-muted-foreground;
+    @apply mono text-[13px] text-muted-foreground;
+  }
+  .landing .eyebrow {
+    @apply text-xs;
+  }
+
+  /* A key on a keyboard */
+  .key {
+    @apply inline-grid h-6 min-w-6 place-items-center rounded-[6px] border border-b-[3px] border-border bg-secondary px-1.5 text-[11px] font-semibold leading-none text-foreground;
+    font-family: inherit;
   }
 
   /*
@@ -185,7 +310,18 @@
     snaps on and fades off, which leaves a short trail as you run down a list.
   */
   .flip {
+    border-radius: 12px;
     transition: background-color 0.28s ease-out;
+  }
+  /* A table row can't be rounded, but its first and last cells can */
+  tr.flip > td {
+    transition: background-color 0.28s ease-out;
+  }
+  tr.flip > td:first-child {
+    border-radius: 12px 0 0 12px;
+  }
+  tr.flip > td:last-child {
+    border-radius: 0 12px 12px 0;
   }
   @media (hover: hover) {
     .flip:hover {
@@ -203,6 +339,13 @@
       color: hsl(var(--foreground));
       transition-duration: 0s;
     }
+    tr.flip:hover {
+      background-color: transparent;
+    }
+    tr.flip:hover > td {
+      background-color: hsl(var(--background));
+      transition-duration: 0s;
+    }
   }
 
   /* The dots between a name and its number */
@@ -214,23 +357,10 @@
     opacity: 0.28;
   }
 
-  /* A line of a receipt, printed left to right a few characters at a time */
-  .print {
-    animation: print 0.55s steps(22) both;
-  }
-  @keyframes print {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
-
   .headline {
-    font-weight: 500;
-    line-height: 0.96;
-    letter-spacing: -0.042em;
+    font-weight: var(--headline-weight);
+    line-height: var(--headline-leading);
+    letter-spacing: var(--headline-spacing);
   }
 
   /* Range slider */
@@ -242,7 +372,7 @@
     background: linear-gradient(90deg, hsl(var(--foreground)) var(--fill), hsl(var(--border)) var(--fill));
   }
   .range::-webkit-slider-thumb {
-    @apply -mt-[9px] size-5 appearance-none rounded-sm border-2 border-solid border-foreground bg-background transition-transform duration-200;
+    @apply -mt-[9px] size-5 appearance-none rounded-full border-2 border-solid border-foreground bg-background transition-transform duration-200;
   }
   .range:active::-webkit-slider-thumb {
     transform: scale(1.25);
@@ -256,7 +386,7 @@
     background: hsl(var(--foreground));
   }
   .range::-moz-range-thumb {
-    @apply box-border size-5 rounded-sm border-2 border-solid border-foreground bg-background;
+    @apply box-border size-5 rounded-full border-2 border-solid border-foreground bg-background;
   }
 
   /* A label in a box with its arrow in a circle beside it */
@@ -264,10 +394,10 @@
     @apply inline-flex items-center text-sm font-semibold;
   }
   .arrow-link > :first-child {
-    @apply flex h-12 items-center rounded-md border border-current px-6 transition-colors duration-300;
+    @apply flex h-12 items-center rounded-full border border-current px-6 transition-colors duration-300;
   }
   .arrow-link > :last-child {
-    @apply ml-1 grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border border-current transition-transform duration-500 ease-out;
+    @apply ml-1 grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-current transition-transform duration-500 ease-out;
   }
   .arrow-link svg {
     @apply size-4 transition-transform duration-500 ease-out;
@@ -289,10 +419,20 @@
   main thread, so they stay smooth on slow phones. Browsers without support, and
   people who ask for less motion, get the finished layout with nothing hidden.
 */
-.pin-stage {
+.story-stage {
   display: grid;
-  gap: 2rem;
-  padding-block: 8rem;
+  justify-items: center;
+  gap: 5rem;
+  padding-top: 8rem;
+  text-align: center;
+}
+.story-end {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 100svh;
+  place-content: center;
+  justify-items: center;
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -319,34 +459,126 @@
       animation-timeline: scroll(root);
       animation-range: 0 70svh;
     }
-    .pin {
-      height: 320svh;
-      view-timeline: --pin block;
+    .hero-line:nth-child(odd) {
+      --drift: -9vw;
     }
-    .pin-stage {
+    .hero-line:nth-child(even) {
+      --drift: 12vw;
+    }
+    .hero-line {
+      animation: hero-line linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 90svh;
+    }
+
+    /*
+      The story: the page stops, and sentences come and go letter by letter as you
+      scroll. Each letter carries its own animation-range, set in scroll-text.tsx.
+    */
+    .story {
+      height: 520svh;
+      view-timeline: --story block;
+    }
+    .story-stage {
       position: sticky;
       top: 0;
       height: 100svh;
-      padding-block: 0;
-      place-content: center;
+      padding-top: 0;
+      place-items: center;
     }
-    .pin-stage > .pin-line {
+    .story-stage > * {
       grid-area: 1 / 1;
-      animation: linear both;
-      animation-timeline: --pin;
     }
-    .pin-line:nth-of-type(1) {
-      animation-name: line-out;
-      animation-range: contain 8% contain 32%;
+    .story .letter {
+      animation:
+        letter-in linear both,
+        letter-out linear forwards;
+      animation-timeline: --story;
     }
-    .pin-line:nth-of-type(2) {
-      animation-name: line-through;
-      animation-range: contain 24% contain 68%;
+    .story .letter-heavy {
+      animation-name: letter-in-heavy, letter-out;
     }
-    .pin-line:nth-of-type(3) {
-      animation-name: line-in;
-      animation-range: contain 60% contain 84%;
+    .story-photo {
+      animation: open linear both;
+      animation-timeline: --story;
+      animation-range: contain 66% contain 88%;
     }
+    .story-photo img {
+      animation: settle linear both;
+      animation-timeline: --story;
+      animation-range: contain 66% contain 100%;
+    }
+    .story .writes path {
+      animation: write linear both;
+      animation-timeline: --story;
+      animation-range: contain calc(64% + var(--at) * 17%) contain calc(64% + (var(--at) + var(--for)) * 17%);
+    }
+    .story-facts {
+      animation: letter-in linear both;
+      animation-timeline: --story;
+      animation-range: contain 83% contain 91%;
+    }
+
+    /* Headings further down fill in by letter as they come up the window */
+    .fill {
+      view-timeline: --fill block;
+    }
+    .fill .letter {
+      animation: letter-fill linear both;
+      animation-timeline: --fill;
+    }
+
+    /* A photo that starts as a card and opens to the full width */
+    .open-wide {
+      animation: open-wide linear both;
+      animation-timeline: view();
+      animation-range: entry 10% contain 0%;
+    }
+  }
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.22em);
+  }
+}
+@keyframes letter-in-heavy {
+  from {
+    opacity: 0;
+    font-weight: 100;
+  }
+}
+@keyframes letter-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.22em);
+  }
+}
+@keyframes letter-fill {
+  from {
+    opacity: 0.14;
+  }
+}
+@keyframes hero-line {
+  to {
+    transform: translateX(var(--drift));
+  }
+}
+@keyframes open {
+  from {
+    clip-path: inset(50% 38% 50% 38% round 40px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0px);
+  }
+}
+@keyframes open-wide {
+  from {
+    clip-path: inset(0 round 48px);
+    transform: scale(0.9);
+  }
+  to {
+    clip-path: inset(0 round 0px);
   }
 }
 @keyframes reveal {
@@ -375,34 +607,6 @@
     opacity: 0;
   }
 }
-@keyframes line-out {
-  to {
-    opacity: 0;
-    transform: translateY(-45%);
-  }
-}
-@keyframes line-in {
-  from {
-    opacity: 0;
-    transform: translateY(45%);
-  }
-}
-@keyframes line-through {
-  0% {
-    opacity: 0;
-    transform: translateY(45%);
-  }
-  40%,
-  60% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-45%);
-  }
-}
-
 @layer utilities {
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
@@ -451,13 +655,13 @@ h2 {
 :focus-visible {
   outline: 1.5px solid hsl(var(--foreground) / 0.35);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* Text fields indicate focus with their own ring + caret — no boxy outline */
 input:focus-visible,
 textarea:focus-visible,
-[contenteditable]:focus-visible {
+[contenteditable]:focus-visible,
+[role="dialog"]:focus-visible {
   outline: none;
 }
 
@@ -524,7 +728,10 @@ details[open]::details-content {
 .app-reduce-motion *,
 .app-reduce-motion *::before,
 .app-reduce-motion *::after {
+  animation-timeline: auto !important;
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }

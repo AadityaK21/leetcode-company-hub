@@ -123,7 +123,7 @@ export function PlanView({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4 pt-2 lg:pt-6">
         <CompanyLogo slug={company.slug} name={company.name} size={60} className="rounded-xl border border-border" />
         <div className="min-w-60 flex-1">
-          <PageTitle className="text-[clamp(2.4rem,4.6vw,4rem)]">{company.name} interview plan</PageTitle>
+          <PageTitle className="text-[clamp(2.4rem,4.6vw,4rem)]">{`${company.name} interview plan`}</PageTitle>
           <p className="mt-2.5 text-muted-foreground">
             {countLabel(questions.length, "question")} over {countLabel(days - revising, "day")}
             {revising > 0 && `, then ${countLabel(revising, "day")} to revise`}. Interview on{" "}
@@ -147,7 +147,7 @@ export function PlanView({
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-foreground py-5 lg:grid-cols-[1.4fr_1fr_auto_auto]">
+      <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-5 lg:grid-cols-[1.4fr_1fr_auto_auto]">
         <div className="col-span-2 sm:col-span-1">
           <p className="eyebrow mb-1.5">Company</p>
           <CompanyPicker
@@ -169,12 +169,12 @@ export function PlanView({
               const length = isDate(next) ? daysBetween(start, next) : 0;
               if (length >= PLAN_LIMITS.days.min && length <= PLAN_LIMITS.days.max) change({ date: next });
             }}
-            className="figure h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-medium outline-none transition-colors focus:border-foreground/50"
+            className="figure h-10 w-full rounded-full border border-input bg-background px-3 text-sm font-medium outline-none transition-colors focus:border-foreground/50"
           />
         </label>
         <div>
           <p className="eyebrow mb-1.5">Questions a day</p>
-          <div className="flex h-10 w-fit items-center rounded-md border border-input">
+          <div className="flex h-10 w-fit items-center rounded-full border border-input">
             <StepButton label="Fewer a day" disabled={perDay <= PLAN_LIMITS.perDay.min} onClick={() => change({ perDay: perDay - 1 })}>
               <Minus className="size-4" />
             </StepButton>
@@ -223,7 +223,7 @@ export function PlanView({
                 )}
               >
                 <div className="flex items-baseline gap-3 sm:block">
-                  <p className={cn("font-semibold", isToday && "w-fit bg-foreground px-1.5 text-background")}>{isToday ? "Today" : `Day ${i + 1}`}</p>
+                  <p className={cn("font-semibold", isToday && "w-fit rounded-full bg-foreground px-2.5 text-background")}>{isToday ? "Today" : `Day ${i + 1}`}</p>
                   <p className="text-sm text-muted-foreground">
                     {formatDate(day.date, { weekday: "short", month: "short", day: "numeric" })}
                   </p>

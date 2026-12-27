@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { FrequencyMeter } from "@/components/shared/frequency-meter";
 import { CompanyLogo } from "@/components/shared/company-logo";
+import { RollingNumber } from "@/components/shared/rolling-number";
 import { Receipt } from "@/components/shared/receipt";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -123,7 +124,7 @@ export default async function ComparePage({
       ) : (
         <>
           {/* Overlap stats */}
-          <div className="grid grid-cols-1 items-end gap-x-16 gap-y-8 border-y border-foreground py-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid grid-cols-1 items-end gap-x-16 gap-y-8 border-y border-border py-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div>
               <p className="headline figure text-[clamp(4rem,10vw,8rem)]">{commonTotal.toLocaleString("en-US")}</p>
               <p className="mt-3 text-lg text-muted-foreground">
@@ -134,7 +135,7 @@ export default async function ComparePage({
               facts={companies.map((co) => [
                 co.name,
                 <span key={co.slug} className="flex items-center gap-2.5">
-                  {co.totalQuestions.toLocaleString("en-US")}
+                  <RollingNumber value={co.totalQuestions.toLocaleString("en-US")} />
                   <CompanyLogo slug={co.slug} name={co.name} size={18} />
                 </span>,
               ])}

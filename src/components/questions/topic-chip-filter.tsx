@@ -40,7 +40,7 @@ export function TopicChipFilter({
   return (
     <div className="mb-5 space-y-3">
       {open && (
-        <label className="card-enter flex h-9 max-w-xs items-center gap-2 rounded-md border border-border px-3 text-sm focus-within:border-foreground/40">
+        <label className="card-enter flex h-9 max-w-xs items-center gap-2 rounded-full border border-border px-3 text-sm focus-within:border-foreground/40">
           <Search className="size-4 text-muted-foreground" />
           <input
             autoFocus
@@ -68,7 +68,7 @@ export function TopicChipFilter({
             onClick={() => toggle(t.slug)}
             aria-pressed={selected.includes(t.slug)}
             className={cn(
-              "rounded-md border px-2.5 py-1 text-[13px] font-medium transition-colors duration-200",
+              "rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors duration-200",
               selected.includes(t.slug)
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"

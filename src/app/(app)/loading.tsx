@@ -6,7 +6,7 @@ export default function Loading() {
     <div className="pt-2 lg:pt-6">
       <Skeleton className="h-16 w-[min(100%,34rem)]" />
       <Skeleton className="mt-6 h-5 w-[min(80%,24rem)]" />
-      <div className="mt-16 border-t border-foreground">
+      <div className="mt-16 border-t border-border">
         {Array.from({ length: 9 }).map((_, i) => (
           <div key={i} className="flex h-16 items-center gap-4 border-b border-border">
             <Skeleton className="size-8" />

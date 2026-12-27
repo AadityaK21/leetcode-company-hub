@@ -68,9 +68,9 @@ export default async function CompanyPage({ params, searchParams }: Props) {
     <div>
       <div className="grid grid-cols-1 items-end gap-x-16 gap-y-8 pt-2 lg:grid-cols-[minmax(0,1fr)_19rem] lg:pt-6">
         <div>
-          <CompanyLogo slug={company.slug} name={company.name} size={56} className="mb-6 rounded-lg border border-border" />
-          <PageTitle>{company.name} LeetCode questions</PageTitle>
-          <div className="mt-7 flex flex-wrap items-center gap-2">
+          <CompanyLogo slug={company.slug} name={company.name} size={56} className="card-enter mb-6" />
+          <PageTitle>{`${company.name} LeetCode questions`}</PageTitle>
+          <div className="card-enter mt-7 flex flex-wrap items-center gap-2" style={{ animationDelay: "200ms" }}>
             <Button asChild size="sm">
               <Link href={`/plan?company=${company.slug}`}>
                 <CalendarCheck /> Make a plan
@@ -94,9 +94,9 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           <Receipt
             facts={[
               ["Questions", company.totalQuestions.toLocaleString("en-US")],
-              ["Easy", <span key="e" className="text-easy">{company.easyCount.toLocaleString("en-US")}</span>],
-              ["Medium", <span key="m" className="text-medium">{company.mediumCount.toLocaleString("en-US")}</span>],
-              ["Hard", <span key="h" className="text-hard">{company.hardCount.toLocaleString("en-US")}</span>],
+              ["Easy", company.easyCount.toLocaleString("en-US"), "text-easy"],
+              ["Medium", company.mediumCount.toLocaleString("en-US"), "text-medium"],
+              ["Hard", company.hardCount.toLocaleString("en-US"), "text-hard"],
               ...(company.lastSyncedAt ? [["Updated", formatDay(company.lastSyncedAt)] as Fact] : []),
             ]}
           />
@@ -119,7 +119,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
       />
 
       {topics.length > 0 && (
-        <section className="mt-16 border-t border-foreground pt-8">
+        <section className="mt-16 border-t border-border pt-10">
           <h2 className="headline mb-7 text-3xl sm:text-4xl">Most asked topics</h2>
           <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
             {topics.slice(0, 8).map((t) => (
@@ -128,8 +128,8 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                   <span className="truncate">{t.name}</span>
                   <span className="mono text-[13px] text-muted-foreground">{t.count.toLocaleString("en-US")}</span>
                 </span>
-                <span className="mt-1.5 block h-1 bg-secondary">
-                  <span className="block h-full bg-foreground" style={{ width: `${(t.count / maxTopic) * 100}%` }} />
+                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <span className="block h-full rounded-full bg-foreground" style={{ width: `${(t.count / maxTopic) * 100}%` }} />
                 </span>
               </li>
             ))}

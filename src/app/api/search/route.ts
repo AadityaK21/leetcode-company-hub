@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     }),
     prisma.company.findMany({
       where: { name: contains },
-      select: { slug: true, name: true, totalQuestions: true },
+      select: { slug: true, name: true, totalQuestions: true, easyCount: true, mediumCount: true, hardCount: true },
       orderBy: { totalQuestions: "desc" },
       take: 30,
     }),

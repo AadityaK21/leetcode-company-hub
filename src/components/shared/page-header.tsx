@@ -1,4 +1,5 @@
 import { Receipt, type Fact } from "@/components/shared/receipt";
+import { Words } from "@/components/shared/words";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({
@@ -25,19 +26,27 @@ export function PageHeader({
     >
       <div>
         <PageTitle>{title}</PageTitle>
-        {description && <p className="mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">{description}</p>}
-        {actions && <div className="mt-6 flex flex-wrap items-center gap-2">{actions}</div>}
+        {description && (
+          <p className="card-enter mt-4 max-w-xl text-base text-muted-foreground sm:text-lg" style={{ animationDelay: "160ms" }}>
+            {description}
+          </p>
+        )}
+        {actions && (
+          <div className="card-enter mt-6 flex flex-wrap items-center gap-2" style={{ animationDelay: "240ms" }}>
+            {actions}
+          </div>
+        )}
       </div>
       {facts && <Receipt facts={facts} />}
     </div>
   );
 }
 
-/** Every page's title, sliding up into place. */
-export function PageTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+/** Every page's title, sliding up word by word. */
+export function PageTitle({ children, className }: { children: string; className?: string }) {
   return (
-    <h1 className={cn("headline line-mask max-w-4xl text-[clamp(2.6rem,5.6vw,5rem)]", className)}>
-      <span>{children}</span>
+    <h1 className={cn("headline max-w-4xl text-[clamp(2.4rem,4.9vw,4.4rem)]", className)}>
+      <Words>{children}</Words>
     </h1>
   );
 }

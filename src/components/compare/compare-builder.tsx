@@ -50,14 +50,14 @@ export function CompareBuilder({
         {chosen.map((c) => (
           <span
             key={c.slug}
-            className="flex items-center gap-2 rounded-md bg-primary py-1 pl-1 pr-2 text-sm font-medium text-primary-foreground"
+            className="flex items-center gap-2 rounded-full bg-primary py-1 pl-1 pr-2 text-sm font-medium text-primary-foreground"
           >
             <CompanyLogo slug={c.slug} name={c.name} size={22} />
             {c.name}
             <button
               onClick={() => apply(selected.filter((s) => s !== c.slug))}
               aria-label={`Remove ${c.name}`}
-              className="rounded-sm p-1 transition-colors hover:bg-primary-foreground/20"
+              className="rounded-full p-1 transition-colors hover:bg-primary-foreground/20"
             >
               <X className="size-3" />
             </button>
@@ -73,7 +73,7 @@ export function CompareBuilder({
       {/* Search + suggestions */}
       {selected.length < MAX && (
         <>
-          <div className="flex h-12 items-center gap-3 rounded-md border border-border px-3">
+          <div className="flex h-12 items-center gap-3 rounded-full border border-border px-3">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={query}
@@ -92,7 +92,7 @@ export function CompareBuilder({
                   setQuery("");
                 }}
                 className={cn(
-                  "flip flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[13px] font-medium",
+                  "flip flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-[13px] font-medium",
                 )}
               >
                 <Plus className="size-3" /> {o.name}

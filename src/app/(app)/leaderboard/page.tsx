@@ -53,7 +53,7 @@ export default async function LeaderboardPage() {
       ) : (
         <div>
           {top > 0 && (
-            <ol className="mb-12 grid grid-cols-3 border-y border-foreground">
+            <ol className="mb-12 grid grid-cols-3 border-y border-border">
               {ranked.slice(0, top).map((u, i) => (
                 <li key={u.id} className="min-w-0 border-border p-3 sm:p-6 [&:not(:first-child)]:border-l">
                   <p className="headline figure text-6xl sm:text-8xl">{i + 1}</p>

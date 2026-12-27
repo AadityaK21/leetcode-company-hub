@@ -20,7 +20,7 @@ export function DifficultySpectrum({ easy, medium, hard, className }: Props) {
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className={cn("flex h-1 w-full gap-0.5", className)}
+          className={cn("grow flex h-1.5 w-full gap-[3px] [&>*]:rounded-full", className)}
           role="img"
           aria-label={`${easy} easy, ${medium} medium, ${hard} hard`}
         >
@@ -30,7 +30,7 @@ export function DifficultySpectrum({ easy, medium, hard, className }: Props) {
         </div>
       </TooltipTrigger>
       <TooltipContent>
-        <span className="mono">{easy} easy, {medium} medium, {hard} hard</span>
+        {easy} easy, {medium} medium, {hard} hard
       </TooltipContent>
     </Tooltip>
   );

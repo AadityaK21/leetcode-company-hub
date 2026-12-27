@@ -10,6 +10,7 @@ import { CompanyLogo } from "@/components/shared/company-logo";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Segmented } from "@/components/ui/segmented";
+import { cn } from "@/lib/utils";
 
 export interface CompanyCardData {
   slug: string;
@@ -30,6 +31,8 @@ const SORTS: { value: SortKey; label: string }[] = [
 ];
 
 const PAGE = 50;
+/** Rows on the first screen come in one after another; later ones as you reach them. */
+const FOLD = 12;
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[2.5rem_minmax(0,1fr)_8rem_repeat(3,3.5rem)_4.5rem]";
 
 export function CompanyExplorer({ companies }: { companies: CompanyCardData[] }) {
@@ -53,7 +56,7 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
 
   return (
     <div>
-      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-foreground bg-background py-2.5">
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background py-3">
         <label className="flex h-9 min-w-52 flex-1 items-center gap-3">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <Input
@@ -95,20 +98,20 @@ export function CompanyExplorer({ companies }: { companies: CompanyCardData[] })
             {filtered.slice(0, visible).map((c, i) => (
               <li
                 key={c.slug}
-                className="card-enter border-b border-border motion-reduce:animate-none"
-                style={{ animationDelay: `${Math.min(i, 16) * 22}ms` }}
+                className={cn("border-b border-border motion-reduce:animate-none", i < FOLD ? "card-enter" : "row-enter")}
+                style={i < FOLD ? ({ animationDelay: `${i * 40}ms`, "--d": `${i * 40}ms` } as React.CSSProperties) : undefined}
               >
                 <Link href={`/companies/${c.slug}`} className={`${COLUMNS} flip px-2 py-3 sm:px-3`}>
                   <span className="mono hidden text-[13px] text-muted-foreground md:block">{String(i + 1).padStart(3, "0")}</span>
                   <span className="flex min-w-0 items-center gap-3.5">
                     <CompanyLogo slug={c.slug} name={c.name} size={32} />
-                    <span className="truncate text-lg font-medium tracking-tight">{c.name}</span>
+                    <span className="truncate text-lg font-semibold tracking-tight">{c.name}</span>
                   </span>
                   <DifficultySpectrum easy={c.easyCount} medium={c.mediumCount} hard={c.hardCount} className="hidden md:flex" />
                   <Count n={c.easyCount} />
                   <Count n={c.mediumCount} />
                   <Count n={c.hardCount} />
-                  <span className="mono text-right text-[15px]">
+                  <span className="mono text-right text-[15px] font-semibold">
                     {c.totalQuestions.toLocaleString("en-US")}
                     <span className="sr-only"> questions</span>
                   </span>

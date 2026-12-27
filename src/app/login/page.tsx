@@ -23,7 +23,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-center p-5 sm:p-10">
         <div className="page-enter w-full max-w-sm">
           <Link href="/" className="mb-10 inline-flex" aria-label="CompanyHub home">
-            <Logo size={34} />
+            <Logo height={48} writes />
           </Link>
           <h1 className="sr-only">Sign in to CompanyHub</h1>
           <Suspense>

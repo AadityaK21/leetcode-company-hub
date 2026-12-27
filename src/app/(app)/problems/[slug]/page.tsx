@@ -107,7 +107,7 @@ export default async function ProblemPage({ params }: Props) {
       />
       <div className="min-w-0 space-y-8">
         {/* Header */}
-        <div className="border-b border-foreground pb-8 pt-2 lg:pt-6">
+        <div className="border-b border-border pb-8 pt-2 lg:pt-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="mb-4 flex flex-wrap items-center gap-4">
@@ -138,7 +138,7 @@ export default async function ProblemPage({ params }: Props) {
                 <Link
                   key={t.topic.slug}
                   href={`/problems?topic=${t.topic.slug}`}
-                  className="rounded-md border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+                  className="rounded-full border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
                 >
                   {t.topic.name}
                 </Link>

@@ -104,15 +104,15 @@ export function CompanyPicker({
         className={cn(
           "min-w-0 flex-1 outline-none transition-colors",
           photo
-            ? "h-14 rounded-md bg-background px-5 text-base font-medium text-foreground placeholder:text-muted-foreground"
-            : "h-10 rounded-md border border-input bg-background pl-9 pr-3 text-sm font-medium placeholder:text-muted-foreground focus:border-foreground/50"
+            ? "h-14 rounded-full bg-background px-6 text-base font-medium text-foreground placeholder:text-muted-foreground"
+            : "h-11 rounded-full border border-input bg-background pl-9 pr-3 text-sm font-medium placeholder:text-muted-foreground focus:border-foreground/50"
         )}
       />
       {photo && (
         <button
           type="submit"
           aria-label="Show questions"
-          className="group ml-1 grid size-14 shrink-0 place-items-center rounded-md bg-white text-black transition-colors duration-300 hover:bg-black hover:text-white"
+          className="group ml-1 grid size-14 shrink-0 place-items-center rounded-full bg-white text-black transition-colors duration-300 hover:bg-black hover:text-white"
         >
           <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-0.5" />
         </button>
@@ -122,7 +122,7 @@ export function CompanyPicker({
           id={listId}
           role="listbox"
           className={cn(
-            "card-enter absolute inset-x-0 z-30 rounded-md border border-border bg-popover p-1.5 text-foreground shadow-2xl",
+            "card-enter absolute inset-x-0 z-30 rounded-2xl border border-border bg-popover p-1.5 text-foreground shadow-2xl",
             photo ? "bottom-full mb-2 mr-[3.75rem]" : "top-full mt-1.5"
           )}
         >

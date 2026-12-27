@@ -160,13 +160,13 @@ function Row({
       {due && <Badge variant="lime">Due</Badge>}
       {!mastered && (
         <div className="flex flex-wrap items-center gap-1">
-          <div className="flex rounded-md border border-border" role="group" aria-label="How did the review go?">
+          <div className="flex rounded-full border border-border" role="group" aria-label="How did the review go?">
             {GRADES.map((g) => (
               <button
                 key={g.value}
                 onClick={() => onAct(item, "review", g.value)}
                 title={g.title}
-                className={`rounded-md px-3 py-2 text-[13px] font-medium transition-colors hover:bg-foreground hover:text-background ${g.className}`}
+                className={`rounded-full px-3 py-2 text-[13px] font-medium transition-colors hover:bg-foreground hover:text-background ${g.className}`}
               >
                 {g.label}
               </button>

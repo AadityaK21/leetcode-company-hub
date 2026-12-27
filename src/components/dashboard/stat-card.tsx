@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/shared/rolling-number";
 import { formatNumber } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
@@ -18,13 +19,13 @@ export function StatCard({
   return (
     <div className="border-border p-4 [&:nth-child(-n+2)]:border-b [&:nth-child(even)]:border-l sm:p-5 lg:[&:nth-child(-n+2)]:border-b-0 lg:[&:not(:first-child)]:border-l">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium">{label}</p>
+        <p className="text-[15px] font-semibold">{label}</p>
         <Icon className={iconClassName ?? "size-4 text-muted-foreground"} />
       </div>
       <p className="headline figure mt-6 text-5xl sm:text-6xl">
-        {typeof value === "number" ? formatNumber(value) : value}
+        <RollingNumber value={typeof value === "number" ? formatNumber(value) : value} />
       </p>
-      {hint && <p className="mono mt-2 text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-2 text-sm text-muted-foreground">{hint}</p>}
     </div>
   );
 }

@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Libre_Franklin } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/components/providers";
 import { auth } from "@/lib/auth";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-// One variable family does everything; its width axis gives the narrow labels.
-const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-sans" });
-// Figures, small labels and the code editor.
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const sans = Libre_Franklin({ subsets: ["latin"], variable: "--font-sans" });
+// For the code editor and the front page's small labels, so it isn't fetched up front.
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", preload: false });
 
 export const viewport: Viewport = {
   themeColor: [

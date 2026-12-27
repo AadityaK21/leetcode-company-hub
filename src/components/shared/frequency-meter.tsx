@@ -9,13 +9,13 @@ export function FrequencyMeter({ value, className }: { value: number; className?
       aria-label={`Frequency ${Math.round(v)} out of 100`}
       title={`${Math.round(v)}/100`}
     >
-      <span className="h-1 w-16 overflow-hidden bg-secondary">
+      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-secondary">
         <span
-          className="block h-full bg-foreground transition-[width] duration-500"
+          className="grow block h-full rounded-full bg-foreground transition-[width] duration-500"
           style={{ width: `${v}%` }}
         />
       </span>
-      <span className="mono w-7 text-xs text-muted-foreground">{Math.round(v)}</span>
+      <span className="mono w-7 text-[13px] text-muted-foreground">{Math.round(v)}</span>
     </span>
   );
 }

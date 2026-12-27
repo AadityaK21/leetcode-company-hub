@@ -198,7 +198,7 @@ export default async function DashboardPage() {
                 <Link
                   key={b.id}
                   href={`/companies/${b.company.slug}`}
-                  className="flip flex items-center gap-2 rounded-md border border-border py-1 pl-1 pr-3 text-sm font-medium"
+                  className="flip flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm font-medium"
                 >
                   <CompanyLogo slug={b.company.slug} name={b.company.name} size={22} />
                   {b.company.name}
@@ -209,7 +209,7 @@ export default async function DashboardPage() {
       )}
 
       {/* Stat row */}
-      <div className="grid grid-cols-2 border-y border-foreground lg:grid-cols-4">
+      <div className="grid grid-cols-2 rounded-2xl border border-border lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Solved" value={formatNumber(solved)} hint={`${attempted} attempted`} />
         <StatCard icon={Flame} label="Streak" value={streak} hint={streak > 0 ? "days in a row" : "Solve one to start"} iconClassName={streak > 0 ? "size-4 text-medium animate-flame motion-reduce:animate-none" : "size-4 text-muted-foreground"} />
         <StatCard icon={Bookmark} label="Bookmarks" value={bookmarks} hint="questions and companies" />

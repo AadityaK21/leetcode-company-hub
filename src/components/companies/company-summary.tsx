@@ -24,7 +24,7 @@ export async function CompanySummary({
   });
 
   return (
-    <section className="mt-16 border-t border-foreground pt-8" aria-labelledby="about-questions">
+    <section className="mt-16 border-t border-border pt-8" aria-labelledby="about-questions">
       <h2 id="about-questions" className="headline text-3xl sm:text-4xl">
         What {name} asks
       </h2>
@@ -59,7 +59,7 @@ export async function CompanySummary({
                 <Link
                   href={`/companies/${c.slug}`}
                   prefetch={false}
-                  className="block rounded-md border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
+                  className="block rounded-full border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
                 >
                   {c.name}
                 </Link>

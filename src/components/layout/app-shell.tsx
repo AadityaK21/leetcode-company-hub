@@ -2,29 +2,19 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Flame, Keyboard, Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
-import { cn, isTypingTarget } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Logo, LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { Shortcuts, useShortcuts } from "@/components/layout/shortcuts";
 import { CompanyLogo } from "@/components/shared/company-logo";
+import { Glide } from "@/components/shared/glide";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  MORE_ITEMS,
-  NAV_GROUPS,
-  NAV_ITEMS,
-  SETTINGS_ITEM,
-  TAB_ITEMS,
-  type NavItem,
-} from "@/components/layout/nav";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MORE_ITEMS, NAV_GROUPS, SETTINGS_ITEM, TAB_ITEMS, type NavItem } from "@/components/layout/nav";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -42,119 +32,106 @@ export function AppShell({
   pinned?: PinnedCompany[];
   streak?: number;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const shortcuts = useShortcuts();
   const [moreOpen, setMoreOpen] = React.useState(false);
   const ctrl = useIsMac() ? "⌘" : "Ctrl";
-
-  // Keyboard shortcuts: "?" opens the cheatsheet, "g" then a key navigates.
-  React.useEffect(() => {
-    let pendingG = false;
-    let timer: ReturnType<typeof setTimeout>;
-
-    function onKey(e: KeyboardEvent) {
-      if (isTypingTarget(e) || e.metaKey || e.ctrlKey || e.altKey) {
-        return;
-      }
-      if (e.key === "?") {
-        e.preventDefault();
-        setShortcutsOpen((s) => !s);
-        return;
-      }
-      if (e.key === "g") {
-        pendingG = true;
-        clearTimeout(timer);
-        timer = setTimeout(() => (pendingG = false), 900);
-        return;
-      }
-      if (pendingG) {
-        const item = NAV_ITEMS.find((n) => n.key === e.key);
-        pendingG = false;
-        if (item) {
-          e.preventDefault();
-          router.push(item.href);
-        }
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      clearTimeout(timer);
-    };
-  }, [router]);
+  const beside = collapsed ? "lg:pl-[74px]" : "lg:pl-64";
 
   return (
     <div className="min-h-dvh">
       <CommandPalette />
+      <Shortcuts {...shortcuts} />
 
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-background transition-[width] duration-300 ease-out lg:flex",
-          collapsed ? "w-[68px]" : "w-60"
+          "fixed inset-y-0 left-0 z-40 hidden flex-col overflow-x-clip border-r border-border bg-background transition-[width] duration-500 ease-out lg:flex",
+          collapsed ? "w-[74px]" : "w-64"
         )}
       >
-        <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-5")}>
-          <Link href="/" aria-label="Home" className="flex items-center">
-            {collapsed ? <LogoMark size={30} /> : <Logo />}
-          </Link>
-        </div>
-
-        <SidebarNav pathname={pathname} collapsed={collapsed} pinned={pinned} />
-
-        <div className="flex flex-col gap-1 px-3 pb-4">
-          <NavLink
-            item={SETTINGS_ITEM}
-            className="aria-[current]:bg-foreground"
-            active={pathname.startsWith("/settings")}
-            collapsed={collapsed}
+        <Link href="/" aria-label="CompanyHub home" className="relative flex h-[4.5rem] shrink-0 items-center pl-[26px]">
+          <Logo height={36} writes className={cn("transition-opacity duration-300", collapsed && "opacity-0")} />
+          <LogoMark
+            size={34}
+            className={cn("absolute left-5 transition-opacity duration-300", !collapsed && "opacity-0")}
           />
+        </Link>
+
+        <nav className="relative isolate flex-1 overflow-y-auto overflow-x-clip px-3 pb-4 scrollbar-thin" aria-label="Main">
+          <Glide to="[aria-current=page]" follow="a" className="bg-secondary" />
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label ?? "top"} className={cn(group.label && "mt-3")}>
+              {group.label && <GroupLabel hidden={collapsed}>{group.label}</GroupLabel>}
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={pathname.startsWith(item.href) && !pinned.some((c) => pathname === `/companies/${c.slug}`)}
+                  collapsed={collapsed}
+                />
+              ))}
+            </div>
+          ))}
+          {pinned.length > 0 && (
+            <div className="mt-3">
+              <GroupLabel hidden={collapsed}>Your companies</GroupLabel>
+              {pinned.map((c) => (
+                <NavLink
+                  key={c.slug}
+                  item={{ href: `/companies/${c.slug}`, label: c.name }}
+                  icon={<CompanyLogo slug={c.slug} name={c.name} size={22} />}
+                  active={pathname === `/companies/${c.slug}`}
+                  collapsed={collapsed}
+                />
+              ))}
+            </div>
+          )}
+        </nav>
+
+        <div className="relative isolate shrink-0 px-3 pb-4 pt-2">
+          <Glide to="[aria-current=page]" follow="a, button" className="bg-secondary" />
+          <NavLink item={SETTINGS_ITEM} active={pathname.startsWith("/settings")} collapsed={collapsed} />
           <button
             onClick={toggleSidebar}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={cn(
-              "flex h-9 items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-              collapsed ? "justify-center px-0" : "px-3"
-            )}
+            className={cn(NAV_LINK, "font-medium text-muted-foreground data-[over]:text-foreground")}
           >
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-            {!collapsed && "Collapse"}
+            {collapsed ? <PanelLeftOpen className={NAV_ICON} /> : <PanelLeftClose className={NAV_ICON} />}
+            <NavLabel hidden={collapsed}>Collapse</NavLabel>
           </button>
         </div>
       </aside>
 
       {/* Top bar */}
-      <header
-        className={cn(
-          "sticky top-0 z-30 border-b border-border bg-background transition-[padding] duration-300",
-          collapsed ? "lg:pl-[68px]" : "lg:pl-60"
-        )}
-      >
-        <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
-          <Link href="/" className="flex items-center lg:hidden" aria-label="Home">
-            <LogoMark size={28} />
+      <header className={cn("sticky top-0 z-30 bg-background transition-[padding] duration-500 ease-out", beside)}>
+        <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-10">
+          <Link href="/" className="flex items-center lg:hidden" aria-label="CompanyHub home">
+            <LogoMark size={34} />
           </Link>
           <button
             onClick={() => setCommandOpen(true)}
-            className="flex h-9 flex-1 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground sm:max-w-sm"
+            className="group flex h-10 flex-1 items-center gap-3 rounded-full border border-transparent bg-secondary pl-4 pr-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:border-foreground/40 hover:bg-background hover:text-foreground sm:max-w-sm"
             aria-label="Open search"
           >
-            <Search className="size-4" />
+            <Search className="size-[18px] transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-110" />
             <span className="flex-1 truncate text-left">
               Search<span className="hidden sm:inline"> companies and questions</span>
             </span>
-            <kbd className="eyebrow hidden rounded border border-border px-1.5 py-0.5 sm:block">{ctrl} K</kbd>
+            <span className="hidden gap-1 sm:flex">
+              <kbd className="key">{ctrl}</kbd>
+              <kbd className="key">K</kbd>
+            </span>
           </button>
           <div className="ml-auto flex items-center gap-1.5">
             {streak > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="mono hidden h-9 items-center gap-1.5 px-2 text-xs text-medium sm:flex">
-                    <Flame className="size-3.5 animate-flame motion-reduce:animate-none" />
+                  <span className="figure hidden h-9 items-center gap-1.5 px-2 text-[15px] font-bold text-medium sm:flex">
+                    <Flame className="size-[18px] animate-flame fill-current motion-reduce:animate-none" />
                     {streak}
                   </span>
                 </TooltipTrigger>
@@ -164,11 +141,11 @@ export function AppShell({
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => setShortcutsOpen(true)}
+                  onClick={() => shortcuts.setOpen(true)}
                   aria-label="Keyboard shortcuts"
-                  className="hidden size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:flex"
+                  className="hidden size-9 items-center justify-center rounded-full transition-colors hover:bg-accent lg:flex"
                 >
-                  <Keyboard className="size-4" />
+                  <Keyboard className="size-[18px]" />
                 </button>
               </TooltipTrigger>
               <TooltipContent>Shortcuts (?)</TooltipContent>
@@ -179,93 +156,60 @@ export function AppShell({
         </div>
       </header>
 
-      <main
-        className={cn(
-          "pb-24 transition-[padding] duration-300 lg:pb-10",
-          collapsed ? "lg:pl-[68px]" : "lg:pl-60"
-        )}
-      >
-        <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-8">
-          {children}
-        </div>
+      <main className={cn("pb-24 transition-[padding] duration-500 ease-out lg:pb-10", beside)}>
+        <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-8">{children}</div>
       </main>
 
       {/* Phone bottom bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 isolate z-40 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Main"
       >
-        {TAB_ITEMS.map((item) => {
-          const active = pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
-                active ? "text-foreground" : "text-muted-foreground"
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute inset-x-4 -top-px h-0.5 bg-foreground transition-transform duration-300 ease-out",
-                  active ? "scale-x-100" : "scale-x-0"
-                )}
-              />
-              <item.icon className="size-5" />
-              {item.label}
-            </Link>
-          );
-        })}
+        <Glide to="[aria-current=page] > span" className="bg-secondary" />
+        {TAB_ITEMS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+            className={TAB}
+          >
+            <span className="grid h-8 w-14 place-items-center">
+              <item.icon className="size-[22px]" />
+            </span>
+            {item.label}
+          </Link>
+        ))}
         <button
           onClick={() => setMoreOpen(true)}
           aria-haspopup="dialog"
-          className={cn(
-            "flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium",
-            MORE_ITEMS.some((n) => pathname.startsWith(n.href)) ? "text-foreground" : "text-muted-foreground"
-          )}
+          aria-current={MORE_ITEMS.some((n) => pathname.startsWith(n.href)) ? "page" : undefined}
+          className={TAB}
         >
-          <Menu className="size-5" />
+          <span className="grid h-8 w-14 place-items-center">
+            <Menu className="size-[22px]" />
+          </span>
           More
         </button>
       </nav>
 
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-        <DialogContent className="bottom-0 top-auto max-w-none translate-y-0 rounded-b-none pb-8 duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom">
-          <DialogHeader>
-            <DialogTitle>More</DialogTitle>
+        <DialogContent className="bottom-0 top-auto max-w-none translate-y-0 rounded-b-none px-3 pb-8 duration-300 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom">
+          <DialogHeader className="px-3">
+            <DialogTitle className="headline text-2xl">More</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-2">
-            {MORE_ITEMS.map((item) => (
+          <div>
+            {MORE_ITEMS.map((item, i) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMoreOpen(false)}
                 aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-                className="flex h-12 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium transition-colors active:bg-accent aria-[current]:border-foreground aria-[current]:bg-foreground aria-[current]:text-background"
+                className="card-enter flex h-12 items-center gap-4 rounded-full px-3 text-lg font-semibold active:bg-accent aria-[current]:bg-secondary aria-[current]:font-bold"
+                style={{ animationDelay: `${80 + i * 35}ms` }}
               >
-                <item.icon className="size-4 opacity-70" />
+                <item.icon className="size-[22px]" />
                 {item.label}
               </Link>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Shortcuts cheatsheet */}
-      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display">Keyboard shortcuts</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-1.5 text-sm">
-            <ShortcutRow keys={[ctrl, "K"]} label="Search" />
-            <ShortcutRow keys={["/"]} label="Search, one key" />
-            <ShortcutRow keys={["?"]} label="This list" />
-            {NAV_ITEMS.map((n) => (
-              <ShortcutRow key={n.href} keys={["g", n.key]} label={`Go to ${n.label}`} />
             ))}
           </div>
         </DialogContent>
@@ -274,70 +218,30 @@ export function AppShell({
   );
 }
 
-/** Sidebar links with one marker that glides to the page you're on. */
-function SidebarNav({
-  pathname,
-  collapsed,
-  pinned,
-}: {
-  pathname: string;
-  collapsed: boolean;
-  pinned: PinnedCompany[];
-}) {
-  const nav = React.useRef<HTMLElement>(null);
-  const [marker, setMarker] = React.useState<{ top: number; height: number } | null>(null);
+const TAB =
+  "flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground transition-colors duration-200 aria-[current]:text-foreground";
+const NAV_LINK = "group flex h-[42px] w-fit items-center rounded-full px-3.5 text-[17px]";
+const NAV_ICON = "size-[22px] shrink-0 transition-transform duration-300 ease-out group-data-[over]:-rotate-6 group-data-[over]:scale-110";
 
-  React.useLayoutEffect(() => {
-    const link = nav.current?.querySelector<HTMLElement>("[aria-current=page]");
-    setMarker(link ? { top: link.offsetTop, height: link.offsetHeight } : null);
-  }, [pathname, collapsed, pinned.length]);
-
-  // Glide between pages, but don't fly in from the top on the first one.
-  const [glide, setGlide] = React.useState(false);
-  React.useEffect(() => {
-    const frame = requestAnimationFrame(() => setGlide(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
+/** Fades and folds away, so the icons stay exactly where they are. */
+function NavLabel({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
   return (
-    <nav ref={nav} className="relative flex-1 overflow-y-auto px-3 pb-4 scrollbar-thin" aria-label="Main">
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-x-3 top-0 rounded-md bg-foreground",
-          glide && "transition-[transform,height,opacity] duration-300 ease-out",
-          !marker && "opacity-0"
-        )}
-        style={{ height: marker?.height ?? 36, transform: `translateY(${marker?.top ?? 0}px)` }}
-      />
-      {NAV_GROUPS.map((group) => (
-        <div key={group.label ?? "top"} className={cn(group.label && "mt-5")}>
-          {group.label && !collapsed && <p className="eyebrow relative mb-1.5 px-3">{group.label}</p>}
-          {group.items.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={pathname.startsWith(item.href) && !pinned.some((c) => pathname === `/companies/${c.slug}`)}
-              collapsed={collapsed}
-            />
-          ))}
-        </div>
-      ))}
-      {pinned.length > 0 && (
-        <div className="mt-5">
-          {!collapsed && <p className="eyebrow relative mb-1.5 px-3">Your companies</p>}
-          {pinned.map((c) => (
-            <NavLink
-              key={c.slug}
-              item={{ href: `/companies/${c.slug}`, label: c.name }}
-              icon={<CompanyLogo slug={c.slug} name={c.name} size={20} className="-mx-0.5" />}
-              active={pathname === `/companies/${c.slug}`}
-              collapsed={collapsed}
-            />
-          ))}
-        </div>
+    <span
+      className={cn(
+        "overflow-hidden truncate transition-[max-width,padding,opacity] duration-500 ease-out",
+        hidden ? "max-w-0 pl-0 opacity-0" : "max-w-44 pl-4"
       )}
-    </nav>
+    >
+      {children}
+    </span>
+  );
+}
+
+function GroupLabel({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
+  return (
+    <p className={cn("whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[13px] text-muted-foreground transition-opacity duration-300", hidden && "opacity-0")}>
+      {children}
+    </p>
   );
 }
 
@@ -346,11 +250,9 @@ function NavLink({
   icon,
   active,
   collapsed,
-  className,
 }: {
   item: Pick<NavItem, "href" | "label"> & { icon?: NavItem["icon"] };
   icon?: React.ReactNode;
-  className?: string;
   active: boolean;
   collapsed: boolean;
 }) {
@@ -359,15 +261,10 @@ function NavLink({
       href={item.href}
       aria-label={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "relative flex h-9 items-center gap-3 rounded-md text-sm font-medium transition-colors duration-200",
-        collapsed ? "justify-center px-0" : "px-3",
-        active ? "text-background" : "text-muted-foreground hover:text-foreground",
-        className
-      )}
+      className={cn(NAV_LINK, active ? "font-bold" : "font-medium")}
     >
-      {icon ?? (item.icon && <item.icon className="size-4 shrink-0" />)}
-      {!collapsed && <span className="truncate">{item.label}</span>}
+      {icon ?? (item.icon && <item.icon className={NAV_ICON} strokeWidth={active ? 2.6 : 2} />)}
+      <NavLabel hidden={collapsed}>{item.label}</NavLabel>
     </Link>
   );
 
@@ -378,20 +275,5 @@ function NavLink({
     </Tooltip>
   ) : (
     link
-  );
-}
-
-function ShortcutRow({ keys, label }: { keys: string[]; label: string }) {
-  return (
-    <div className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-accent/50">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="flex gap-1">
-        {keys.map((k) => (
-          <kbd key={k} className="eyebrow rounded border border-border bg-secondary px-1.5 py-0.5">
-            {k}
-          </kbd>
-        ))}
-      </span>
-    </div>
   );
 }

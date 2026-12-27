@@ -164,7 +164,7 @@ export function QuestionTable({
       )}
 
       {/* Sticky filter bar */}
-      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-2 border-b border-foreground bg-background py-2.5">
+      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-background py-3">
         <Input
           value={q}
           onChange={(e) => resetPage(setQ)(e.target.value)}
@@ -311,7 +311,7 @@ function Th({
   onSort?: () => void;
 }) {
   return (
-    <th className={cn("eyebrow px-3 py-2.5 font-normal", className)}>
+    <th className={cn("eyebrow px-3 py-2.5 font-medium", className)}>
       {sortable ? (
         <button
           onClick={onSort}
@@ -349,8 +349,8 @@ function Row({
 
   return (
     <tr
-      className="flip card-enter border-b border-border motion-reduce:animate-none"
-      style={{ animationDelay: `${Math.min(index, 16) * 22}ms` }}
+      className={cn("flip border-b border-border motion-reduce:animate-none", index < 10 ? "card-enter" : "row-enter")}
+      style={index < 10 ? ({ animationDelay: `${index * 40}ms`, "--d": `${index * 40}ms` } as React.CSSProperties) : undefined}
     >
       <td className="w-10 py-3.5 pl-2 pr-3 sm:pl-3">
         <Tooltip>
@@ -384,7 +384,7 @@ function Row({
             target="_blank"
             rel="noreferrer"
             className={cn(
-              "line-clamp-2 text-base font-medium tracking-tight underline-offset-4 hover:underline md:line-clamp-1",
+              "line-clamp-2 text-base font-semibold tracking-tight underline-offset-4 hover:underline md:line-clamp-1",
               solved && "text-muted-foreground"
             )}
           >
@@ -409,7 +409,7 @@ function Row({
           )}
           {row.user?.status === "MASTERED" && <Badge variant="lime">Mastered</Badge>}
         </div>
-        <p className="mono mt-0.5 text-xs text-muted-foreground">
+        <p className="mono mt-0.5 text-[13px] text-muted-foreground">
           <Link href={`/problems/${row.slug}`} prefetch={false} className="hover:text-foreground hover:underline">
             asked by {row.companiesCount} {row.companiesCount === 1 ? "company" : "companies"}
           </Link>
@@ -428,7 +428,7 @@ function Row({
 
       {showTopics && (
         <td className="hidden max-w-[200px] p-3 lg:table-cell">
-          <span className="line-clamp-1 text-xs text-muted-foreground">
+          <span className="line-clamp-1 text-[13px] text-muted-foreground">
             {row.topics.slice(0, 3).join(", ") || "—"}
           </span>
         </td>
@@ -516,7 +516,7 @@ function FilterSelect({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant={value ? "default" : "outline"} size="sm" className="h-9">
+        <Button variant={value ? "default" : "outline"} size="sm" className="h-10">
           {value ? current.label : label}
         </Button>
       </DropdownMenuTrigger>
