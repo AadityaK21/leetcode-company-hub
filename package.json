@@ -13,7 +13,8 @@
     "db:import": "tsx scripts/import-data.ts",
     "db:enrich-topics": "tsx scripts/enrich-topics.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "catalog:save": "tsx scripts/save-catalog.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

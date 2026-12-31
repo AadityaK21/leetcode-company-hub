@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Company } from "@prisma/client";
+import type { CatalogCompany } from "@/lib/catalog-data";
 import { getCompanyRecency, getSimilarCompanies } from "@/lib/queries";
 import { countLabel, levelsLabel, listLabel } from "@/lib/site";
 
@@ -8,7 +8,7 @@ export async function CompanySummary({
   company,
   topics,
 }: {
-  company: Company;
+  company: CatalogCompany;
   topics: { name: string; count: number }[];
 }) {
   const [recency, similar] = await Promise.all([

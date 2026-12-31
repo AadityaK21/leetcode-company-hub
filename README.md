@@ -126,6 +126,7 @@ Designed so a burst — say 1,000 logins in a minute — is a non-event:
 | Layer | What it does |
 | --- | --- |
 | **Stateless JWT sessions** | Checking "is this user signed in?" never touches the database — a session is verified from the signed cookie alone. 10,000 concurrent users browsing costs the DB nothing. |
+| **One shared copy of the question data** | Companies, questions, topics and sheets are read from the database once a day and served from memory (`src/lib/catalog.ts`), so visitors never wake it. Neon bills for the time the database is awake: anything that is the same for every visitor should come from the catalog, not from Prisma. |
 | **Pooled Postgres** | Use your provider's pooled connection string (see `.env.example`); Prisma reuses connections instead of opening one per request. |
 | **Per-IP login rate limit** | 20 attempts/min from one IP, then rejected before any DB work. |
 | **Per-email login rate limit** | 10 attempts/min per account — blunts distributed (botnet) attacks on a single user. |
@@ -160,6 +161,7 @@ Serverless platforms (Vercel) auto-scale instances horizontally, and bcrypt work
 | `npm run build` | `prisma generate` + production build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run db:push` | Sync Prisma schema to the database |
+| `npm run catalog:save` | Save the question data to `src/data/catalog.txt`, the spare copy visitors get if the database is off |
 | `npm run db:import` | Download + parse the company CSV repo into Postgres |
 | `npm run db:seed` | Admin user, achievements, Blind 75, topic sheets |
 | `npm run db:studio` | Prisma Studio |

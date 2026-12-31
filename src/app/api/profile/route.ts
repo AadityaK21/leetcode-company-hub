@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -20,5 +21,6 @@ export async function PATCH(req: Request) {
     where: { id: user.id },
     data: { name: parsed.data.name.trim() },
   });
+  revalidateTag("leaderboard");
   return NextResponse.json({ ok: true });
 }

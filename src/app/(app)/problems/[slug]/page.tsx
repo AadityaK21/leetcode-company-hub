@@ -1,10 +1,11 @@
-import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, Lock } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
+import type { CatalogQuestion } from "@/lib/catalog-data";
 import { countLabel, listLabel } from "@/lib/site";
 import { BreadcrumbJsonLd } from "@/components/shared/json-ld";
 import { DifficultyBadge } from "@/components/shared/difficulty-badge";
@@ -22,24 +23,25 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-const getQuestion = cache((slug: string) =>
-  prisma.question.findUnique({
-    where: { slug },
-    include: {
-      topics: { include: { topic: true } },
-      companies: {
-        include: { company: true },
-        orderBy: [{ frequency: "desc" }, { company: { totalQuestions: "desc" } }],
-        take: 24,
-      },
-      _count: { select: { companies: true } },
-    },
-  })
-);
+const COMPANIES_SHOWN = 24;
+const RELATED_SHOWN = 5;
+
+async function getQuestion(slug: string) {
+  const { questionBySlug, asksByQuestion } = await getCatalog();
+  const question = questionBySlug.get(slug);
+  return question && { ...question, companies: asksByQuestion.get(question.id)!.slice(0, COMPANIES_SHOWN) };
+}
+
+/** The most asked questions on the same main topic. */
+async function getRelated({ id, topics: [main] }: CatalogQuestion) {
+  if (!main) return [];
+  const { questions } = await getCatalog();
+  return questions.filter((q) => q.id !== id && q.topics.includes(main)).slice(0, RELATED_SHOWN);
+}
 
 /** ", asked by 130 companies including Google, Amazon and Meta" */
 function askedBy(q: NonNullable<Awaited<ReturnType<typeof getQuestion>>>): string {
-  const total = q._count.companies;
+  const total = q.companiesCount;
   if (total === 0) return "";
   const names = q.companies.slice(0, 3).map((c) => c.company.name);
   if (total <= names.length) return `, asked by ${listLabel(names)}`;
@@ -50,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const q = await getQuestion(slug);
   if (!q) notFound();
-  const topics = q.topics.slice(0, 3).map((t) => t.topic.name);
+  const topics = q.topics.slice(0, 3).map((t) => t.name);
   return {
     title: `${q.title}: Which Companies Ask This LeetCode Question`,
     description: [
@@ -83,17 +85,7 @@ export default async function ProblemPage({ params }: Props) {
           }),
         ])
       : Promise.resolve([null, null, null] as const),
-    question.topics[0]
-      ? prisma.question.findMany({
-          where: {
-            id: { not: question.id },
-            topics: { some: { topicId: question.topics[0].topicId } },
-          },
-          orderBy: { companies: { _count: "desc" } },
-          take: 5,
-          select: { slug: true, title: true, difficulty: true },
-        })
-      : Promise.resolve([]),
+    getRelated(question),
   ]);
   const [progress, bookmark, revision] = userState;
 
@@ -121,8 +113,8 @@ export default async function ProblemPage({ params }: Props) {
               <PageTitle className="text-[clamp(2.4rem,4.6vw,4rem)]">{question.title}</PageTitle>
               <p className="mono mt-4 text-[13px] text-muted-foreground">
                 {question.acceptance != null && `${question.acceptance.toFixed(1)}% acceptance, `}
-                asked by {question._count.companies}{" "}
-                {question._count.companies === 1 ? "company" : "companies"}
+                asked by {question.companiesCount}{" "}
+                {question.companiesCount === 1 ? "company" : "companies"}
               </p>
             </div>
             <Button asChild>
@@ -136,11 +128,11 @@ export default async function ProblemPage({ params }: Props) {
             <div className="mt-4 flex flex-wrap gap-1.5">
               {question.topics.map((t) => (
                 <Link
-                  key={t.topic.slug}
-                  href={`/problems?topic=${t.topic.slug}`}
+                  key={t.slug}
+                  href={`/problems?topic=${t.slug}`}
                   className="rounded-full border border-border px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
                 >
-                  {t.topic.name}
+                  {t.name}
                 </Link>
               ))}
             </div>
@@ -190,7 +182,7 @@ export default async function ProblemPage({ params }: Props) {
             )}
             {question.companies.map((cq) => (
               <Link
-                key={cq.companyId}
+                key={cq.company.id}
                 href={`/companies/${cq.company.slug}`}
                 className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-accent"
               >

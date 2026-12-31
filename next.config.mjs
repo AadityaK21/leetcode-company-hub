@@ -34,8 +34,10 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
-  // Files the share pictures read while running, which the bundler can't see.
+  // Files read while running, which the bundler can't see.
   outputFileTracingIncludes: {
+    // The spare copy of the question data, which any page may need (lib/catalog.ts).
+    "/**": ["./src/data/catalog.txt"],
     "/companies/*/opengraph-image*": ["./src/assets/share.jpg", "./src/assets/*.ttf", "./public/logos/*.png"],
     "/problems/*/opengraph-image*": ["./src/assets/share.jpg", "./src/assets/*.ttf"],
   },

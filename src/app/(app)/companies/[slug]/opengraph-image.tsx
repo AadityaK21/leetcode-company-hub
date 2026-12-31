@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { LOGOS } from "@/data/logos";
-import { prisma } from "@/lib/prisma";
+import { getCompany } from "@/lib/queries";
 import { SHARE_SIZE, shareImage } from "@/lib/share-image";
 import { countLabel } from "@/lib/site";
 
@@ -12,7 +12,7 @@ export const revalidate = 86400;
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const company = await prisma.company.findUnique({ where: { slug }, select: { name: true, totalQuestions: true } });
+  const company = await getCompany(slug);
   if (!company) return shareImage("The exact questions they’ll ask.", "Company-wise LeetCode questions. Free.");
 
   const logo = LOGOS.has(slug)

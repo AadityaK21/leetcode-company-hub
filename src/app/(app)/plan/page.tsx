@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getCatalog } from "@/lib/catalog";
 import { planSize, readPlan } from "@/lib/plan";
+import { getCompany } from "@/lib/queries";
+import { DONE, questionIdsWithStatus, solvedQuestionIds } from "@/lib/user-questions";
 import { visitorDay } from "@/lib/visitor-day";
 import { PlanStart } from "@/components/plan/plan-start";
 import { PlanView } from "@/components/plan/plan-view";
@@ -22,12 +24,7 @@ export default async function PlanPage({ searchParams }: Props) {
   const sp = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const userId = session?.user?.id ?? null;
 
-  const company = sp.company
-    ? await prisma.company.findUnique({
-        where: { slug: sp.company },
-        select: { id: true, slug: true, name: true, totalQuestions: true },
-      })
-    : null;
+  const company = sp.company ? await getCompany(sp.company) : null;
 
   if (!company) {
     return (
@@ -43,57 +40,38 @@ export default async function PlanPage({ searchParams }: Props) {
 
   const today = (await visitorDay())(new Date());
   const plan = readPlan(sp, today);
-  const rows = await prisma.companyQuestion.findMany({
-    where: {
-      companyId: company.id,
-      question: {
-        ...(plan.free ? { isPremium: false } : {}),
-        // Leave out what was solved before the plan began. Anything solved since
-        // stays, so the days don't shuffle as you work through them.
-        ...(userId
-          ? {
-              progress: {
-                none: {
-                  userId,
-                  status: { in: ["SOLVED", "MASTERED"] },
-                  solvedAt: { lt: new Date(`${plan.start}T00:00:00Z`) },
-                },
-              },
-            }
-          : {}),
-      },
-    },
-    orderBy: [{ frequency: "desc" }, { question: { companies: { _count: "desc" } } }, { questionId: "asc" }],
-    take: planSize(plan.days, plan.perDay),
-    select: {
-      question: {
-        select: { id: true, slug: true, title: true, difficulty: true, isPremium: true, leetcodeUrl: true },
-      },
-    },
-  });
-  const questions = rows.map((r) => r.question);
-  const solved = userId
-    ? await prisma.progress.findMany({
-        where: {
-          userId,
-          status: { in: ["SOLVED", "MASTERED"] },
-          questionId: { in: questions.map((q) => q.id) },
-        },
-        select: { questionId: true },
-      })
-    : [];
+  const [{ asksByCompany }, before, solved] = await Promise.all([
+    getCatalog(),
+    // Leave out what was solved before the plan began. Anything solved since
+    // stays, so the days don't shuffle as you work through them.
+    userId ? questionIdsWithStatus(userId, DONE, new Date(`${plan.start}T00:00:00Z`)) : new Set<string>(),
+    solvedQuestionIds(userId),
+  ]);
+  const questions = asksByCompany
+    .get(company.id)!
+    .filter(({ question: q }) => !(plan.free && q.isPremium) && !before.has(q.id))
+    .sort(
+      (a, b) =>
+        b.frequency - a.frequency ||
+        b.question.companiesCount - a.question.companiesCount ||
+        (a.question.id < b.question.id ? -1 : 1)
+    )
+    .slice(0, planSize(plan.days, plan.perDay))
+    .map(({ question: { id, slug, title, difficulty, isPremium, leetcodeUrl } }) => ({
+      id, slug, title, difficulty, isPremium, leetcodeUrl,
+    }));
 
   const { days, ...settings } = plan;
   return (
     <PlanView
       key={company.slug}
-      company={company}
+      company={{ slug: company.slug, name: company.name, totalQuestions: company.totalQuestions }}
       settings={{ ...settings, company: company.slug }}
       days={days}
       dated={!!sp.start && !!sp.date}
       today={today}
       questions={questions}
-      initialSolved={solved.map((s) => s.questionId)}
+      initialSolved={questions.filter((q) => solved.has(q.id)).map((q) => q.id)}
     />
   );
 }

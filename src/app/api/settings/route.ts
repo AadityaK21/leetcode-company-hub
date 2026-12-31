@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
@@ -15,5 +16,7 @@ export async function PATCH(req: Request) {
     create: { userId: user.id, ...parsed.data },
     update: parsed.data,
   });
+  // Hiding your profile takes effect at once, not when the saved leaderboard expires.
+  if (parsed.data.publicProfile !== undefined) revalidateTag("leaderboard");
   return NextResponse.json({ settings });
 }

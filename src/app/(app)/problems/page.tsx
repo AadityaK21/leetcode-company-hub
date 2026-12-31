@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { getPlatformStats } from "@/lib/queries";
+import { getCatalog } from "@/lib/catalog";
 import { getInitialQuestions } from "@/lib/question-list";
 import { pageLabel, parseQuestionFilters, questionListCanonical, type QuestionSearchParams } from "@/lib/question-filters";
 import { PageHeader } from "@/components/shared/page-header";
@@ -27,12 +26,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function ProblemsPage({ searchParams }: Props) {
   const [sp, session] = await Promise.all([searchParams, auth()]);
   const filters = parseQuestionFilters(sp);
-  const [topics, stats, initialQuestions] = await Promise.all([
-    prisma.topic.findMany({
-      orderBy: { questions: { _count: "desc" } },
-      select: { slug: true, name: true },
-    }),
-    getPlatformStats(),
+  const [{ topics, questions, companies }, initialQuestions] = await Promise.all([
+    getCatalog(),
     getInitialQuestions(filters, session?.user?.id ?? null),
   ]);
 
@@ -43,14 +38,14 @@ export default async function ProblemsPage({ searchParams }: Props) {
         description="Every question across every company, ranked by how many companies ask it."
         actions={<RandomPickButton variant="default" />}
         facts={[
-          ["Questions", stats.questions.toLocaleString("en-US")],
-          ["Companies", stats.companies.toLocaleString("en-US")],
-          ["Topics", stats.topics.toLocaleString("en-US")],
+          ["Questions", questions.length.toLocaleString("en-US")],
+          ["Companies", companies.length.toLocaleString("en-US")],
+          ["Topics", topics.length.toLocaleString("en-US")],
         ]}
       />
 
       <QuestionTable
-        topicOptions={topics}
+        topicOptions={topics.map(({ slug, name }) => ({ slug, name }))}
         initialFilters={filters}
         initialQuestions={initialQuestions}
       />

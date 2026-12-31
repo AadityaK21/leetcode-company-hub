@@ -1,7 +1,7 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { GitCompareArrows, Lock } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { getCatalog } from "@/lib/catalog";
+import type { Catalog, CatalogCompany } from "@/lib/catalog-data";
 import { PageHeader } from "@/components/shared/page-header";
 import { CompareBuilder } from "@/components/compare/compare-builder";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -11,7 +11,6 @@ import { CompanyLogo } from "@/components/shared/company-logo";
 import type { CompanyMatch } from "@/components/shared/company-picker";
 import { RollingNumber } from "@/components/shared/rolling-number";
 import { Receipt } from "@/components/shared/receipt";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export const metadata = {
@@ -22,6 +21,9 @@ export const metadata = {
 
 const MAX_ROWS = 60;
 
+/** Just what the picker needs in the browser. */
+const match = ({ slug, name, totalQuestions }: CatalogCompany): CompanyMatch => ({ slug, name, totalQuestions });
+
 export default async function ComparePage({
   searchParams,
 }: {
@@ -30,13 +32,10 @@ export default async function ComparePage({
   const { c } = await searchParams;
   const requested = [...new Set(Array.isArray(c) ? c : c ? [c] : [])].slice(0, 3);
 
-  const select = { id: true, slug: true, name: true, totalQuestions: true } as const;
-  const [found, popular] = await Promise.all([
-    prisma.company.findMany({ where: { slug: { in: requested } }, select }),
-    prisma.company.findMany({ orderBy: { totalQuestions: "desc" }, take: 8 + requested.length, select }),
-  ]);
+  const catalog = await getCatalog();
+  const popular = catalog.companies.slice(0, 8 + requested.length).map(match);
   // In the order they were picked.
-  const companies = requested.flatMap((slug) => found.find((o) => o.slug === slug) ?? []);
+  const companies = requested.flatMap((slug) => catalog.companyBySlug.get(slug) ?? []);
 
   return (
     <div className="space-y-6">
@@ -47,7 +46,7 @@ export default async function ComparePage({
 
       <CompareBuilder
         popular={popular}
-        chosen={companies}
+        chosen={companies.map(match)}
       />
 
       {companies.length < 2 ? (
@@ -57,63 +56,23 @@ export default async function ComparePage({
           description="Pick two or three companies above to see what they share."
         />
       ) : (
-        // On its own, so a pick shows at once.
-        <Suspense key={companies.map((co) => co.slug).join()} fallback={<ResultsLoading />}>
-          <Results companies={companies} />
-        </Suspense>
+        <Results key={companies.map((co) => co.slug).join()} catalog={catalog} companies={companies} />
       )}
     </div>
   );
 }
 
-/** Holds the space. Only becomes visible if the results take a moment. */
-function ResultsLoading() {
-  return (
-    <div className="fade-in min-h-svh space-y-6" style={{ animationDelay: "250ms" }} aria-label="Loading">
-      <Skeleton className="h-40" />
-      <Skeleton className="h-96" />
-    </div>
+function Results({ catalog, companies }: { catalog: Catalog; companies: CatalogCompany[] }) {
+  // Question id to frequency, for each company.
+  const lists = companies.map(
+    (co) => new Map(catalog.asksByCompany.get(co.id)!.map((a) => [a.question.id, a.frequency]))
   );
-}
-
-async function Results({ companies }: { companies: (CompanyMatch & { id: string })[] }) {
-  const questions = await prisma.question.findMany({
-    where: {
-      AND: companies.map((co) => ({
-        companies: { some: { companyId: co.id } },
-      })),
-    },
-    select: {
-      slug: true,
-      title: true,
-      difficulty: true,
-      isPremium: true,
-      companies: {
-        where: { companyId: { in: companies.map((co) => co.id) } },
-        select: { companyId: true, frequency: true },
-      },
-    },
-  });
-  const commonTotal = questions.length;
-
-  const idToSlug = new Map(companies.map((co) => [co.id, co.slug]));
-  const common = questions
+  const shared = catalog.questions.filter((q) => lists.every((list) => list.has(q.id)));
+  const commonTotal = shared.length;
+  const common = shared
     .map((q) => {
-      const freq: Record<string, number> = {};
-      let combined = 0;
-      for (const cq of q.companies) {
-        const slug = idToSlug.get(cq.companyId)!;
-        freq[slug] = cq.frequency;
-        combined += cq.frequency;
-      }
-      return {
-        slug: q.slug,
-        title: q.title,
-        difficulty: q.difficulty,
-        isPremium: q.isPremium,
-        freq,
-        combined,
-      };
+      const freq = Object.fromEntries(companies.map((co, i) => [co.slug, lists[i].get(q.id)!]));
+      return { ...q, freq, combined: Object.values(freq).reduce((sum, f) => sum + f, 0) };
     })
     .sort((a, b) => b.combined - a.combined)
     .slice(0, MAX_ROWS);

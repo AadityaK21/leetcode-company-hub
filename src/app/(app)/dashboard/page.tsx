@@ -165,7 +165,7 @@ export default async function DashboardPage() {
                 slug: daily.slug,
                 title: daily.title,
                 difficulty: daily.difficulty,
-                companiesCount: daily._count.companies,
+                companiesCount: daily.companiesCount,
               }
             : null
         }

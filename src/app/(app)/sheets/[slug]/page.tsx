@@ -1,8 +1,8 @@
-import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
+import { solvedQuestionIds } from "@/lib/user-questions";
 import { countLabel } from "@/lib/site";
 import { BreadcrumbJsonLd } from "@/components/shared/json-ld";
 import { PageHeader } from "@/components/shared/page-header";
@@ -12,24 +12,14 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-const getSheet = cache((slug: string) =>
-  prisma.studySheet.findUnique({
-    where: { slug },
-    include: {
-      questions: {
-        orderBy: { order: "asc" },
-        include: { question: true },
-      },
-    },
-  })
-);
+const getSheet = async (slug: string) => (await getCatalog()).sheetBySlug.get(slug);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const sheet = await getSheet(slug);
   if (!sheet) notFound();
   return {
-    title: `${sheet.title}: ${countLabel(sheet.questions.length, "LeetCode Question")}`,
+    title: `${sheet.title}: ${countLabel(sheet.items.length, "LeetCode Question")}`,
     description: [sheet.description, "Tick off each question as you solve it and track your progress, free."]
       .filter(Boolean)
       .join(" "),
@@ -41,32 +31,22 @@ export default async function SheetPage({ params }: Props) {
   const session = await auth();
   const userId = session?.user?.id ?? null;
 
-  const sheet = await getSheet(slug);
+  const [sheet, solved] = await Promise.all([getSheet(slug), solvedQuestionIds(userId)]);
   if (!sheet) notFound();
-
-  const questionIds = sheet.questions.map((sq) => sq.questionId);
-  const progress = userId
-    ? await prisma.progress.findMany({
-        where: { userId, questionId: { in: questionIds } },
-        select: { questionId: true, status: true },
-      })
-    : [];
-  const statusById = new Map(progress.map((p) => [p.questionId, p.status]));
 
   // Group by section, preserving insertion order.
   const sectionMap = new Map<string, SheetSection>();
-  for (const sq of sheet.questions) {
-    const key = sq.section ?? "Problems";
+  for (const { question: q, section } of sheet.items) {
+    const key = section ?? "Problems";
     if (!sectionMap.has(key)) sectionMap.set(key, { title: key, questions: [] });
     sectionMap.get(key)!.questions.push({
-      id: sq.question.id,
-      slug: sq.question.slug,
-      title: sq.question.title,
-      difficulty: sq.question.difficulty,
-      isPremium: sq.question.isPremium,
-      leetcodeUrl: sq.question.leetcodeUrl,
-      solved:
-        statusById.get(sq.questionId) === "SOLVED" || statusById.get(sq.questionId) === "MASTERED",
+      id: q.id,
+      slug: q.slug,
+      title: q.title,
+      difficulty: q.difficulty,
+      isPremium: q.isPremium,
+      leetcodeUrl: q.leetcodeUrl,
+      solved: solved.has(q.id),
     });
   }
 

@@ -1,11 +1,9 @@
-import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CalendarCheck, ExternalLink, Timer } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { getCompanyTopicDistribution } from "@/lib/queries";
+import { getCompany, getCompanyTopicDistribution } from "@/lib/queries";
 import { getInitialQuestions } from "@/lib/question-list";
 import { pageLabel, parseQuestionFilters, questionListCanonical, type QuestionSearchParams } from "@/lib/question-filters";
 import { countLabel, levelsLabel, listLabel } from "@/lib/site";
@@ -25,8 +23,6 @@ interface Props {
   params: Promise<{ slug: string }>;
   searchParams: Promise<QuestionSearchParams>;
 }
-
-const getCompany = cache((slug: string) => prisma.company.findUnique({ where: { slug } }));
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;

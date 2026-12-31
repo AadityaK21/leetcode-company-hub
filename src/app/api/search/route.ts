@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getCatalog } from "@/lib/catalog";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
@@ -11,36 +11,31 @@ export async function GET(req: Request) {
 
   const q = new URL(req.url).searchParams.get("q")?.trim().slice(0, 100) ?? "";
   if (!q) return NextResponse.json({ questions: [], companies: [], topics: [] });
-  const contains = { contains: q, mode: "insensitive" } as const;
-
-  const [questions, companies, topics] = await Promise.all([
-    prisma.question.findMany({
-      where: { title: contains },
-      select: { slug: true, title: true, difficulty: true },
-      orderBy: { companies: { _count: "desc" } },
-      take: 6,
-    }),
-    prisma.company.findMany({
-      where: { name: contains },
-      select: { slug: true, name: true, totalQuestions: true, easyCount: true, mediumCount: true, hardCount: true },
-      orderBy: { totalQuestions: "desc" },
-      take: 30,
-    }),
-    prisma.topic.findMany({
-      where: { name: contains },
-      select: { slug: true, name: true },
-      orderBy: { questions: { _count: "desc" } },
-      take: 4,
-    }),
-  ]);
+  const words = q.toLowerCase();
+  const catalog = await getCatalog();
+  // These lists start with the most asked, so the first matches are the best ones.
+  const questions = catalog.questions
+    .filter((x) => x.title.toLowerCase().includes(words))
+    .slice(0, 6)
+    .map(({ slug, title, difficulty }) => ({ slug, title, difficulty }));
+  const topics = catalog.topics
+    .filter((t) => t.name.toLowerCase().includes(words))
+    .slice(0, 4)
+    .map(({ slug, name }) => ({ slug, name }));
 
   // "meta" should put Meta above Metacube: names that start with the words come
   // first, then the ones with the longest lists.
-  const starts = (name: string) => name.toLowerCase().startsWith(q.toLowerCase());
-  companies.sort((a, b) => Number(starts(b.name)) - Number(starts(a.name)));
+  const starts = (name: string) => name.toLowerCase().startsWith(words);
+  const companies = catalog.companies
+    .filter((c) => c.name.toLowerCase().includes(words))
+    .sort((a, b) => Number(starts(b.name)) - Number(starts(a.name)))
+    .slice(0, 5)
+    .map(({ slug, name, totalQuestions, easyCount, mediumCount, hardCount }) => ({
+      slug, name, totalQuestions, easyCount, mediumCount, hardCount,
+    }));
 
   return NextResponse.json(
-    { questions, companies: companies.slice(0, 5), topics },
+    { questions, companies, topics },
     // The same for everyone, so the network edge can answer repeats.
     { headers: { "Cache-Control": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" } }
   );

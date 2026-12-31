@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import type { Difficulty } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import { rateLimit } from "@/lib/rate-limit";
+import { solvedQuestionIds } from "@/lib/user-questions";
 
 const POOL = 150;
 /** Interviews usually open gently and get harder. */
@@ -23,46 +24,19 @@ export async function GET(req: Request) {
   const shape = SHAPES[Number(params.get("count"))] ?? SHAPES[2];
 
   const session = await auth();
-  const userId = session?.user?.id;
-  const company = slug ? await prisma.company.findUnique({ where: { slug }, select: { id: true } }) : null;
+  const [catalog, solved] = await Promise.all([getCatalog(), solvedQuestionIds(session?.user?.id)]);
+  const company = slug ? catalog.companyBySlug.get(slug) : null;
   if (slug && !company) return NextResponse.json({ error: "We don't have that company" }, { status: 404 });
 
-  const select = {
-    id: true,
-    slug: true,
-    title: true,
-    difficulty: true,
-    leetcodeUrl: true,
-    topics: { select: { topic: { select: { name: true } } } },
-  } as const;
-  const load = async (skipSolved: boolean) => {
-    const where = {
-      isPremium: false,
-      ...(skipSolved && userId
-        ? { progress: { none: { userId, status: { in: ["SOLVED", "MASTERED"] as ("SOLVED" | "MASTERED")[] } } } }
-        : {}),
-    };
-    if (company) {
-      const rows = await prisma.companyQuestion.findMany({
-        where: { companyId: company.id, question: where },
-        orderBy: { frequency: "desc" },
-        take: POOL,
-        select: { frequency: true, question: { select } },
-      });
-      return rows.map((r) => ({ ...r.question, weight: r.frequency + 5 }));
-    }
-    const rows = await prisma.question.findMany({
-      where,
-      orderBy: { companies: { _count: "desc" } },
-      take: POOL,
-      select: { ...select, _count: { select: { companies: true } } },
-    });
-    return rows.map(({ _count, ...q }) => ({ ...q, weight: _count.companies }));
-  };
-
-  let pool = await load(true);
+  // Most asked first, for this company or for everyone.
+  const all = (
+    company
+      ? catalog.asksByCompany.get(company.id)!.map((a) => ({ ...a.question, weight: a.frequency + 5 }))
+      : catalog.questions.map((q) => ({ ...q, weight: q.companiesCount }))
+  ).filter((q) => !q.isPremium);
+  let pool = all.filter((q) => !solved.has(q.id)).slice(0, POOL);
   // Solved nearly everything? Then old questions are fair game.
-  if (pool.length < shape.length) pool = await load(false);
+  if (pool.length < shape.length) pool = all.slice(0, POOL);
 
   const picked = shape.flatMap((levels) => {
     const fits = pool.filter((q) => levels.includes(q.difficulty));
@@ -81,7 +55,7 @@ export async function GET(req: Request) {
       title: q.title,
       difficulty: q.difficulty,
       leetcodeUrl: q.leetcodeUrl,
-      topics: q.topics.map((t) => t.topic.name),
+      topics: q.topics.map((t) => t.name),
     })),
   });
 }

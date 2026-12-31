@@ -5,8 +5,9 @@ import deep from "@/assets/deep.jpg";
 import forest from "@/assets/forest.jpg";
 import peak from "@/assets/peak.jpg";
 import rain from "@/assets/rain.jpg";
-import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
+import { solvedQuestionIds } from "@/lib/user-questions";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CompanyLogo } from "@/components/shared/company-logo";
@@ -29,33 +30,13 @@ export default async function SheetsPage() {
   const session = await auth();
   const userId = session?.user?.id ?? null;
 
-  const sheets = await prisma.studySheet.findMany({
-    where: { isOfficial: true },
-    orderBy: { createdAt: "asc" },
-    include: { _count: { select: { questions: true } } },
-  });
-
-  const solvedBySheet: Record<string, number> = {};
-  if (userId) {
-    await Promise.all(
-      sheets.map(async (sheet) => {
-        solvedBySheet[sheet.id] = await prisma.progress.count({
-          where: {
-            userId,
-            status: { in: ["SOLVED", "MASTERED"] },
-            question: { sheetItems: { some: { sheetId: sheet.id } } },
-          },
-        });
-      }),
-    );
-  }
-
+  const [{ sheets }, solved] = await Promise.all([getCatalog(), solvedQuestionIds(userId)]);
   const rows: SheetRow[] = sheets.map((s) => ({
     slug: s.slug,
     title: s.title,
     description: s.description,
-    total: s._count.questions,
-    solved: userId ? (solvedBySheet[s.id] ?? 0) : null,
+    total: s.items.length,
+    solved: userId ? s.items.filter((i) => solved.has(i.question.id)).length : null,
   }));
   const isTopic = (slug: string) => TOPIC_SHEETS.some((t) => t.slug === slug);
   const general = rows.filter((s) => !sheetCompany(s.slug) && !isTopic(s.slug));

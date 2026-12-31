@@ -19,8 +19,8 @@ import { DifficultyBadge } from "@/components/shared/difficulty-badge";
 import { DifficultySpectrum } from "@/components/shared/difficulty-spectrum";
 import { JsonLd } from "@/components/shared/json-ld";
 import { auth } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import { getDailyChallenge } from "@/lib/daily";
-import { prisma } from "@/lib/prisma";
 import { getFrequencyCurves, getPlatformStats, getPopularCompanies, getTrendingQuestions } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
 import { companySheetSlug } from "@/data/sheets";
@@ -70,20 +70,16 @@ const sheetRank = (slug: string) => {
 };
 
 export default async function LandingPage() {
-  const [session, stats, companies, trending, allSheets, daily] = await Promise.all([
+  const [session, stats, companies, trending, { sheets: allSheets }, daily] = await Promise.all([
     auth(),
     getPlatformStats(),
     getPopularCompanies(8),
     getTrendingQuestions(6),
-    prisma.studySheet.findMany({
-      where: { isOfficial: true },
-      orderBy: { createdAt: "asc" },
-      select: { slug: true, title: true, _count: { select: { questions: true } } },
-    }),
+    getCatalog(),
     getDailyChallenge(),
   ]);
   const curves = await getFrequencyCurves(["google", "amazon", "microsoft", "meta", "tcs", "infosys"], 360);
-  const sheets = allSheets.sort((a, b) => sheetRank(a.slug) - sheetRank(b.slug)).slice(0, FEATURED_SHEETS.length);
+  const sheets = [...allSheets].sort((a, b) => sheetRank(a.slug) - sheetRank(b.slug)).slice(0, FEATURED_SHEETS.length);
   const companyCount = stats.companies.toLocaleString("en-US");
   const questionCount = stats.questions.toLocaleString("en-US");
 
@@ -286,7 +282,7 @@ export default async function LandingPage() {
                     <span aria-hidden className="leader" />
                     <DifficultyBadge difficulty={q.difficulty} />
                     <span className="mono hidden w-28 text-right text-[13px] text-muted-foreground sm:block">
-                      {q._count.companies} companies
+                      {q.companiesCount} companies
                     </span>
                   </Link>
                 </li>
@@ -303,7 +299,7 @@ export default async function LandingPage() {
                   <Link href={`/sheets/${s.slug}`} className="flip flex items-center gap-4 px-2 py-4 sm:px-3">
                     <span className="truncate text-lg font-medium">{s.title}</span>
                     <span aria-hidden className="leader" />
-                    <span className="mono shrink-0 text-sm text-muted-foreground">{s._count.questions} questions</span>
+                    <span className="mono shrink-0 text-sm text-muted-foreground">{s.items.length} questions</span>
                   </Link>
                 </li>
               ))}

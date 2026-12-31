@@ -1,126 +1,105 @@
-import type { Prisma } from "@prisma/client";
 import type { z } from "zod";
+import { getCatalog } from "@/lib/catalog";
+import type { CatalogQuestion } from "@/lib/catalog-data";
 import { prisma } from "@/lib/prisma";
+import { DONE, questionIdsWithStatus } from "@/lib/user-questions";
 import { questionQuerySchema } from "@/lib/validations";
 import type { QuestionFilters, QuestionRow, QuestionsResponse } from "@/lib/question-filters";
 
+type ListQuery = z.infer<typeof questionQuerySchema>;
+
+interface Item {
+  question: CatalogQuestion;
+  /** Null when the list isn't one company's. */
+  frequency: number | null;
+}
+
+const LEVEL = { EASY: 0, MEDIUM: 1, HARD: 2 };
+
+/** Smallest first. Returns 0 for a tie. */
+const COMPARE: Record<ListQuery["sort"], (a: Item, b: Item) => number> = {
+  frequency: (a, b) => (a.frequency ?? a.question.companiesCount) - (b.frequency ?? b.question.companiesCount),
+  acceptance: (a, b) => (a.question.acceptance ?? 0) - (b.question.acceptance ?? 0),
+  difficulty: (a, b) => LEVEL[a.question.difficulty] - LEVEL[b.question.difficulty],
+  title: (a, b) => (a.question.title < b.question.title ? -1 : a.question.title > b.question.title ? 1 : 0),
+};
+
+const RECENCY_FLAG = {
+  "30d": "inLast30Days",
+  "3m": "inLast3Months",
+  "6m": "inLast6Months",
+  "1y": "inLastYear",
+} as const;
+
+/** A test for the questions that match the signed-in user's status filter. */
+async function statusFilter(userId: string, status: NonNullable<ListQuery["status"]>) {
+  if (status === "TODO") {
+    const touched = await questionIdsWithStatus(userId, ["ATTEMPTED", ...DONE]);
+    return (id: string) => !touched.has(id);
+  }
+  if (status === "BOOKMARKED") {
+    const rows = await prisma.bookmark.findMany({
+      where: { userId, questionId: { not: null } },
+      select: { questionId: true },
+    });
+    const saved = new Set(rows.map((r) => r.questionId));
+    return (id: string) => saved.has(id);
+  }
+  const marked = await questionIdsWithStatus(userId, [status]);
+  return (id: string) => marked.has(id);
+}
+
 /** One page of questions, with the signed-in user's own state when there is one. */
-export async function listQuestions(
-  f: z.infer<typeof questionQuerySchema>,
-  userId: string | null
-): Promise<QuestionsResponse> {
-  // Per-user status filters require sign-in; ignore them otherwise.
-  const status = userId ? f.status : undefined;
+export async function listQuestions(f: ListQuery, userId: string | null): Promise<QuestionsResponse> {
+  const [catalog, matchesStatus] = await Promise.all([
+    getCatalog(),
+    // Per-user status filters require sign-in; ignore them otherwise.
+    userId && f.status ? statusFilter(userId, f.status) : null,
+  ]);
+
+  let items: Item[];
+  if (f.company) {
+    const company = catalog.companyBySlug.get(f.company);
+    const asks = (company && catalog.asksByCompany.get(company.id)) ?? [];
+    const recent = f.recency && f.recency !== "all" ? RECENCY_FLAG[f.recency] : null;
+    items = recent ? asks.filter((a) => a[recent]) : asks;
+  } else {
+    items = catalog.questions.map((question) => ({ question, frequency: null }));
+  }
 
   // `topic` may be a comma-separated list of slugs; match questions carrying
   // ANY of them (OR semantics) so users can combine tags.
-  const topicSlugs = f.topic
-    ? f.topic.split(",").map((s) => s.trim()).filter(Boolean)
-    : [];
+  const topics = new Set((f.topic ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+  const words = f.q?.toLowerCase();
+  const inSheet = f.sheet ? new Set(catalog.sheetBySlug.get(f.sheet)?.items.map((i) => i.question.id)) : null;
+  items = items.filter(
+    ({ question: q }) =>
+      (!words || q.title.toLowerCase().includes(words)) &&
+      (!f.difficulty || q.difficulty === f.difficulty) &&
+      (topics.size === 0 || q.topics.some((t) => topics.has(t.slug))) &&
+      (!inSheet || inSheet.has(q.id)) &&
+      (!matchesStatus || matchesStatus(q.id))
+  );
 
-  const questionWhere: Prisma.QuestionWhereInput = {
-    ...(f.q ? { title: { contains: f.q, mode: "insensitive" } } : {}),
-    ...(f.difficulty ? { difficulty: f.difficulty } : {}),
-    ...(topicSlugs.length ? { topics: { some: { topic: { slug: { in: topicSlugs } } } } } : {}),
-    ...(f.sheet ? { sheetItems: { some: { sheet: { slug: f.sheet } } } } : {}),
-    ...(status === "BOOKMARKED" ? { bookmarks: { some: { userId: userId! } } } : {}),
-    ...(status === "TODO"
-      ? { progress: { none: { userId: userId!, status: { in: ["ATTEMPTED", "SOLVED", "MASTERED"] } } } }
-      : {}),
-    ...(status && status !== "BOOKMARKED" && status !== "TODO"
-      ? { progress: { some: { userId: userId!, status } } }
-      : {}),
-  };
+  const direction = f.order === "asc" ? 1 : -1;
+  const compare = COMPARE[f.sort];
+  // The tie-break keeps pages from repeating or skipping a row.
+  items.sort((a, b) => direction * compare(a, b) || (a.question.id < b.question.id ? -1 : 1));
 
+  const total = items.length;
   const skip = (f.page - 1) * f.pageSize;
-  let rows: Omit<QuestionRow, "user">[] = [];
-  let total = 0;
-
-  if (f.company) {
-    const where: Prisma.CompanyQuestionWhereInput = {
-      company: { slug: f.company },
-      question: questionWhere,
-      ...(f.recency === "30d" ? { inLast30Days: true } : {}),
-      ...(f.recency === "3m" ? { inLast3Months: true } : {}),
-      ...(f.recency === "6m" ? { inLast6Months: true } : {}),
-      ...(f.recency === "1y" ? { inLastYear: true } : {}),
-    };
-    const orderBy: Prisma.CompanyQuestionOrderByWithRelationInput =
-      f.sort === "frequency"
-        ? { frequency: f.order }
-        : f.sort === "acceptance"
-          ? { question: { acceptance: f.order } }
-          : f.sort === "difficulty"
-            ? { question: { difficulty: f.order } }
-            : { question: { title: f.order } };
-
-    const [items, count] = await Promise.all([
-      prisma.companyQuestion.findMany({
-        where,
-        orderBy: [orderBy, { questionId: "asc" }], // tie-break, so pages never repeat or skip a row
-        skip,
-        take: f.pageSize,
-        include: {
-          question: {
-            include: {
-              topics: { include: { topic: true } },
-              _count: { select: { companies: true } },
-            },
-          },
-        },
-      }),
-      prisma.companyQuestion.count({ where }),
-    ]);
-    total = count;
-    rows = items.map((cq) => ({
-      id: cq.question.id,
-      slug: cq.question.slug,
-      title: cq.question.title,
-      difficulty: cq.question.difficulty,
-      acceptance: cq.question.acceptance,
-      isPremium: cq.question.isPremium,
-      leetcodeUrl: cq.question.leetcodeUrl,
-      topics: cq.question.topics.map((t) => t.topic.name),
-      frequency: cq.frequency,
-      companiesCount: cq.question._count.companies,
-    }));
-  } else {
-    const orderBy: Prisma.QuestionOrderByWithRelationInput =
-      f.sort === "frequency"
-        ? { companies: { _count: f.order } }
-        : f.sort === "acceptance"
-          ? { acceptance: f.order }
-          : f.sort === "difficulty"
-            ? { difficulty: f.order }
-            : { title: f.order };
-
-    const [items, count] = await Promise.all([
-      prisma.question.findMany({
-        where: questionWhere,
-        orderBy: [orderBy, { id: "asc" }],
-        skip,
-        take: f.pageSize,
-        include: {
-          topics: { include: { topic: true } },
-          _count: { select: { companies: true } },
-        },
-      }),
-      prisma.question.count({ where: questionWhere }),
-    ]);
-    total = count;
-    rows = items.map((q) => ({
-      id: q.id,
-      slug: q.slug,
-      title: q.title,
-      difficulty: q.difficulty,
-      acceptance: q.acceptance,
-      isPremium: q.isPremium,
-      leetcodeUrl: q.leetcodeUrl,
-      topics: q.topics.map((t) => t.topic.name),
-      frequency: null,
-      companiesCount: q._count.companies,
-    }));
-  }
+  const rows = items.slice(skip, skip + f.pageSize).map(({ question: q, frequency }) => ({
+    id: q.id,
+    slug: q.slug,
+    title: q.title,
+    difficulty: q.difficulty,
+    acceptance: q.acceptance,
+    isPremium: q.isPremium,
+    leetcodeUrl: q.leetcodeUrl,
+    topics: q.topics.map((t) => t.name),
+    frequency,
+    companiesCount: q.companiesCount,
+  }));
 
   // Attach the signed-in user's state for the visible page.
   let userState: Record<string, QuestionRow["user"]> = {};

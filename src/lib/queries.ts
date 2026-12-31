@@ -1,115 +1,75 @@
-import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { unstable_cache } from "next/cache";
+import { getCatalog } from "@/lib/catalog";
+import type { CatalogCompany, CatalogTopic } from "@/lib/catalog-data";
 
-export async function getSessionUserId(): Promise<string | null> {
-  const session = await auth();
-  return session?.user?.id ?? null;
+/** Headline numbers. */
+export async function getPlatformStats() {
+  const { companies, questions, topics } = await getCatalog();
+  return { companies: companies.length, questions: questions.length, topics: topics.length };
 }
 
-/** Cached headline numbers for the landing page. */
-export const getPlatformStats = unstable_cache(
-  async () => {
-    const [companies, questions, users, solves, topics] = await Promise.all([
-      prisma.company.count(),
-      prisma.question.count(),
-      prisma.user.count(),
-      prisma.progress.count({ where: { status: { in: ["SOLVED", "MASTERED"] } } }),
-      prisma.topic.count(),
-    ]);
-    return { companies, questions, users, solves, topics };
-  },
-  ["platform-stats"],
-  { revalidate: 300 }
-);
+/** Companies with the longest lists. */
+export async function getPopularCompanies(take = 8) {
+  return (await getCatalog()).companies.slice(0, take);
+}
 
-export const getPopularCompanies = unstable_cache(
-  async (take = 8) =>
-    prisma.company.findMany({
-      orderBy: { totalQuestions: "desc" },
-      take,
-    }),
-  ["popular-companies"],
-  { revalidate: 300 }
-);
+/** Questions asked by the most companies. */
+export async function getTrendingQuestions(take = 6) {
+  return (await getCatalog()).questions.slice(0, take);
+}
 
-export const getTrendingQuestions = unstable_cache(
-  async (take = 6) =>
-    prisma.question.findMany({
-      orderBy: { companies: { _count: "desc" } },
-      take,
-      include: { _count: { select: { companies: true } } },
-    }),
-  ["trending-questions"],
-  { revalidate: 300 }
-);
+export async function getCompany(slug: string) {
+  return (await getCatalog()).companyBySlug.get(slug) ?? null;
+}
 
+/** Every topic a company asks about, most asked first. */
 export async function getCompanyTopicDistribution(companyId: string) {
-  // Return every topic this company asks (ordered by frequency) so the chip
-  // filter can offer all of them; the "most asked" display just slices the top.
-  const rows = await prisma.$queryRaw<{ name: string; slug: string; count: bigint }[]>`
-    SELECT t."name", t."slug", COUNT(*)::bigint AS count
-    FROM "CompanyQuestion" cq
-    JOIN "QuestionTopic" qt ON qt."questionId" = cq."questionId"
-    JOIN "Topic" t ON t."id" = qt."topicId"
-    WHERE cq."companyId" = ${companyId}
-    GROUP BY t."name", t."slug"
-    ORDER BY count DESC
-    LIMIT 50
-  `;
-  return rows.map((r) => ({ name: r.name, slug: r.slug, count: Number(r.count) }));
+  const { asksByCompany } = await getCatalog();
+  const counts = new Map<CatalogTopic, number>();
+  for (const { question } of asksByCompany.get(companyId) ?? []) {
+    for (const topic of question.topics) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([{ name, slug }, count]) => ({ name, slug, count }))
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : 1))
+    .slice(0, 50);
 }
 
 /** How many of a company's questions came up shortly before its last sync. */
 export async function getCompanyRecency(companyId: string) {
-  const [last30Days, last6Months] = await Promise.all([
-    prisma.companyQuestion.count({ where: { companyId, inLast30Days: true } }),
-    prisma.companyQuestion.count({ where: { companyId, inLast6Months: true } }),
-  ]);
-  return { last30Days, last6Months };
+  const asks = (await getCatalog()).asksByCompany.get(companyId) ?? [];
+  return {
+    last30Days: asks.filter((a) => a.inLast30Days).length,
+    last6Months: asks.filter((a) => a.inLast6Months).length,
+  };
 }
 
 /** Companies whose question lists overlap most, relative to their size. */
-export const getSimilarCompanies = unstable_cache(
-  async (companyId: string) =>
-    prisma.$queryRaw<{ slug: string; name: string }[]>`
-      SELECT c."slug", c."name"
-      FROM "CompanyQuestion" mine
-      JOIN "CompanyQuestion" theirs
-        ON theirs."questionId" = mine."questionId" AND theirs."companyId" <> mine."companyId"
-      JOIN "Company" c ON c."id" = theirs."companyId"
-      JOIN "Company" me ON me."id" = mine."companyId"
-      WHERE mine."companyId" = ${companyId}
-      GROUP BY c."id", me."id"
-      ORDER BY COUNT(*)::float / (me."totalQuestions" + c."totalQuestions" - COUNT(*)) DESC, c."totalQuestions" DESC
-      LIMIT 10
-    `,
-  ["similar-companies"],
-  { revalidate: 86_400 }
-);
+export async function getSimilarCompanies(companyId: string) {
+  const { asksByCompany, asksByQuestion } = await getCatalog();
+  const mine = asksByCompany.get(companyId) ?? [];
+  const shared = new Map<CatalogCompany, number>();
+  for (const { question } of mine) {
+    for (const { company } of asksByQuestion.get(question.id) ?? []) {
+      if (company.id !== companyId) shared.set(company, (shared.get(company) ?? 0) + 1);
+    }
+  }
+  return [...shared]
+    .map(([company, both]) => ({ company, overlap: both / (mine.length + company.totalQuestions - both) }))
+    .sort((a, b) => b.overlap - a.overlap || b.company.totalQuestions - a.company.totalQuestions)
+    .slice(0, 10)
+    .map(({ company }) => ({ slug: company.slug, name: company.name }));
+}
 
 /**
  * Frequencies of a company's most-asked questions, highest first. Used to show
  * how much a study plan gets through.
  */
-export const getFrequencyCurves = unstable_cache(
-  async (slugs: string[], take: number) => {
-    const companies = await prisma.company.findMany({
-      where: { slug: { in: slugs } },
-      select: {
-        slug: true,
-        name: true,
-        totalQuestions: true,
-        questions: { orderBy: { frequency: "desc" }, take, select: { frequency: true } },
-      },
-    });
-    return slugs.flatMap((slug) => {
-      const c = companies.find((x) => x.slug === slug);
-      return c
-        ? [{ slug, name: c.name, total: c.totalQuestions, curve: c.questions.map((q) => Math.round(q.frequency)) }]
-        : [];
-    });
-  },
-  ["frequency-curves"],
-  { revalidate: 3600 }
-);
+export async function getFrequencyCurves(slugs: string[], take: number) {
+  const { companyBySlug, asksByCompany } = await getCatalog();
+  return slugs.flatMap((slug) => {
+    const company = companyBySlug.get(slug);
+    if (!company) return [];
+    const curve = asksByCompany.get(company.id)!.slice(0, take).map((a) => Math.round(a.frequency));
+    return [{ slug, name: company.name, total: company.totalQuestions, curve }];
+  });
+}

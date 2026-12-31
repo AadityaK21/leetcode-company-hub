@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { Crown } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -7,13 +8,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { levelFromXp, formatNumber, cn } from "@/lib/utils";
 
 export const metadata = { title: "Leaderboard" };
-export const revalidate = 120;
 
-export default async function LeaderboardPage() {
-  const session = await auth();
-  const myId = session?.user?.id ?? null;
-
-  const users = await prisma.user.findMany({
+const getTopUsers = () =>
+  prisma.user.findMany({
     where: {
       OR: [{ settings: { is: null } }, { settings: { publicProfile: true } }],
     },
@@ -31,6 +28,18 @@ export default async function LeaderboardPage() {
       },
     },
   });
+
+/** For visitors who aren't signed in, so their visits don't wake the database (see lib/catalog.ts). */
+const getSavedTopUsers = unstable_cache(getTopUsers, ["leaderboard"], {
+  tags: ["leaderboard"],
+  revalidate: 21_600,
+});
+
+export default async function LeaderboardPage() {
+  const session = await auth();
+  const myId = session?.user?.id ?? null;
+
+  const users = await (myId ? getTopUsers() : getSavedTopUsers());
 
   const ranked = users.filter((u) => u.xp > 0);
 

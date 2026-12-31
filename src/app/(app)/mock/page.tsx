@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
+import { getCompany } from "@/lib/queries";
 import { MockInterview } from "@/components/mock/mock-interview";
 
 export const metadata: Metadata = {
@@ -14,9 +14,8 @@ export default async function MockPage({
   searchParams: Promise<{ company?: string | string[] }>;
 }) {
   const { company: slug } = await searchParams;
-  const company =
-    typeof slug === "string"
-      ? await prisma.company.findUnique({ where: { slug }, select: { slug: true, name: true } })
-      : null;
-  return <MockInterview key={company?.slug} initialCompany={company} />;
+  const company = typeof slug === "string" ? await getCompany(slug) : null;
+  return (
+    <MockInterview key={company?.slug} initialCompany={company && { slug: company.slug, name: company.name }} />
+  );
 }
